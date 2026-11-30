@@ -23,6 +23,7 @@ extern "C" {
 
 #define MTD_OK   0
 #define MTD_ERR (-1)
+#define MTD_CHANGED 1   /* mtd_check: 섀도와 달라 behavior alert를 냄 */
 
 #define MTD_DEFAULT_PERIOD_MS 50u   /* 검사 주기 기본값 (S1-12 스윕, 11-11 확정) */
 
@@ -75,6 +76,13 @@ int  mtd_watch(void *addr, size_t size, const char *name);
  * 지우기 직전 마지막 검사(2026-11-30 추가): 열린 구간 밖이면 섀도와 비교해, 바뀌었으면
  * behavior alert를 낸다(검사 스레드가 전달). 열린 구간 안에서 부르면 검사하지 않는다. */
 int  mtd_unwatch(void *addr);
+
+/* 판단 지점 검사(2026-11-30 추가, S5-12). 값을 읽어 판단하기 직전에 부른다.
+ * 열린 구간 밖이면 그 자리에서 실제값과 섀도를 비교해, 다르면 behavior alert를 내고(검사 스레드가
+ * 전달) 섀도를 실제값에 맞춘다(ack). 검사 사이에 바꿨다가 되돌리는 일시 변조를 판단 시점에 잡는다.
+ * 반환: MTD_OK(같음, 또는 그 변수의 구간이 열려 있어 검사 안 함), MTD_CHANGED(다름), MTD_ERR(초기화 전·미등록).
+ * 값을 되돌리는 일은 하지 않는다 — 대응은 사용 프로그램이 정한다. */
+int  mtd_check(const void *addr);
 
 /* --- 합법 변경 구간 (이 구간 안의 변화는 합법으로 간주, mtd_end에서 규칙 검사) --- */
 void mtd_begin(const char *tag);

@@ -8,6 +8,7 @@
  *   2) hold 2T   → 반드시 잡는다 (100%)
  *   3) 사이에 해당 변수의 mtd_begin이 열리면 hold가 짧아도 잡는다
  *   4) mtd_event는 비교를 하지 않는다 → 사이에 이벤트가 와도 놓친다
+ *   5) 사이에 mtd_check(판단 지점 검사, S5-12)를 부르면 hold가 짧아도 잡는다
  *
  * 변조는 프로세스 안 쓰기로 흉내 낸다(섀도 비교는 쓰기 경로와 무관 — docs/poc/write-paths.md).
  * 타이밍 의존 테스트라 단언은 넉넉히 잡고, 정확한 수치는 출력으로 본다.
@@ -136,5 +137,22 @@ TEST_CASE("한계: 사이에 mtd_event가 와도 비교는 하지 않는다 → 
     int d = run_transient(f, timer, 1, trials, [] { mtd_event("input"); });
     MESSAGE("hold 1ms + 사이에 mtd_event: 탐지 " << d << "/" << trials);
     CHECK(d <= trials / 5);
+    mtd_unwatch(const_cast<std::uint32_t *>(&timer));
+}
+
+TEST_CASE("보완: 사이에 mtd_check(판단 지점 검사)를 부르면 짧은 일시 변조도 잡는다")
+{
+    Fixture f;
+    volatile std::uint32_t timer = 0;
+    REQUIRE(mtd_watch(const_cast<std::uint32_t *>(&timer), 4, "timer") == MTD_OK);
+    const int trials = 20;
+    int changed = 0;
+    int d = run_transient(f, timer, 1, trials, [&] {
+        // 게임이 값을 읽어 판단하기 직전에 부르는 자리
+        if (mtd_check(const_cast<std::uint32_t *>(&timer)) == MTD_CHANGED) ++changed;
+    });
+    MESSAGE("hold 1ms + 사이에 mtd_check: 탐지 " << d << "/" << trials << ", MTD_CHANGED " << changed);
+    CHECK(d == trials);
+    // changed는 trials보다 작을 수 있다: 바꾼 직후 주기 검사가 먼저 보고 ack하면 mtd_check는 MTD_OK
     mtd_unwatch(const_cast<std::uint32_t *>(&timer));
 }

@@ -1,0 +1,127 @@
+{
+  "window_ms": 200,
+  "counts": {
+    "tp": 25,
+    "fn": 0,
+    "fp": 75,
+    "stale": 0,
+    "hidden_labels": 0,
+    "hidden_tp": 0
+  },
+  "rates": {
+    "detection_rate": 1.0,
+    "false_positive_rate": 0.005435176462062468,
+    "false_positives_per_10min": 74.99762507520595
+  },
+  "latency_ns": {
+    "median": 22948041.0,
+    "p95": 40644941.199999996,
+    "max": 45766500
+  },
+  "by_kind": {
+    "behavior": {
+      "tp": 25,
+      "fn": 0,
+      "fp": 75,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 1.0,
+      "false_positive_rate": 0.005435176462062468,
+      "false_positives_per_10min": 74.99762507520595,
+      "latency_ns": {
+        "median": 22948041.0,
+        "p95": 40644941.199999996,
+        "max": 45766500
+      }
+    },
+    "prediction": {
+      "tp": 0,
+      "fn": 25,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null
+      }
+    }
+  },
+  "fusion_comparison": {
+    "OR": {
+      "tp": 25,
+      "fn": 0,
+      "fp": 75,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 1.0,
+      "false_positive_rate": 0.005435176462062468,
+      "false_positives_per_10min": 74.99762507520595,
+      "latency_ns": {
+        "median": 22948041.0,
+        "p95": 40644941.199999996,
+        "max": 45766500
+      }
+    },
+    "AND": {
+      "tp": 0,
+      "fn": 25,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null
+      }
+    },
+    "behavior_only": {
+      "tp": 25,
+      "fn": 0,
+      "fp": 75,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 1.0,
+      "false_positive_rate": 0.005435176462062468,
+      "false_positives_per_10min": 74.99762507520595,
+      "latency_ns": {
+        "median": 22948041.0,
+        "p95": 40644941.199999996,
+        "max": 45766500
+      }
+    },
+    "prediction_only": {
+      "tp": 0,
+      "fn": 25,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null
+      }
+    }
+  }
+}

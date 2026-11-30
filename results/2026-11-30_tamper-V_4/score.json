@@ -1,0 +1,127 @@
+{
+  "window_ms": 200,
+  "counts": {
+    "tp": 138,
+    "fn": 12,
+    "fp": 0,
+    "stale": 0,
+    "hidden_labels": 0,
+    "hidden_tp": 0
+  },
+  "rates": {
+    "detection_rate": 0.92,
+    "false_positive_rate": 0.0,
+    "false_positives_per_10min": 0.0
+  },
+  "latency_ns": {
+    "median": 18189083.5,
+    "p95": 48403121.35,
+    "max": 54227750
+  },
+  "by_kind": {
+    "behavior": {
+      "tp": 138,
+      "fn": 12,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.92,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": 18189083.5,
+        "p95": 48403121.35,
+        "max": 54227750
+      }
+    },
+    "prediction": {
+      "tp": 0,
+      "fn": 150,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null
+      }
+    }
+  },
+  "fusion_comparison": {
+    "OR": {
+      "tp": 138,
+      "fn": 12,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.92,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": 18189083.5,
+        "p95": 48403121.35,
+        "max": 54227750
+      }
+    },
+    "AND": {
+      "tp": 0,
+      "fn": 150,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null
+      }
+    },
+    "behavior_only": {
+      "tp": 138,
+      "fn": 12,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.92,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": 18189083.5,
+        "p95": 48403121.35,
+        "max": 54227750
+      }
+    },
+    "prediction_only": {
+      "tp": 0,
+      "fn": 150,
+      "fp": 0,
+      "stale": 0,
+      "hidden_labels": 0,
+      "hidden_tp": 0,
+      "hidden_detection_rate": null,
+      "detection_rate": 0.0,
+      "false_positive_rate": 0.0,
+      "false_positives_per_10min": 0.0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null
+      }
+    }
+  }
+}

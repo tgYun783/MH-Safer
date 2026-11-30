@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # S4-01 실행 흐름: 게임(+주입기) 실행 → results/<run>/ (docs/experiment.md §6) → 채점(scripts/score.py).
-# 개발 컨테이너(scripts/dev.sh, SYS_PTRACE)에서 Release 빌드 후 시드별 실행을 동시에 돌린다.
+# 개발 컨테이너(scripts/dev.sh, SYS_PTRACE)에서 Release 빌드 후 시드별로 실행한다.
+# 정상 실행은 시드를 동시에, 변조 실행은 차례로 돌린다(docs/experiment.md §2, PM 결정(2026-11-30) 3: 지연 p95 판정에 CPU 경합을 넣지 않음).
 #
 #   scripts/run-experiment.sh normal          # 정상 플레이 (§3), 시드 1~5 × 600초
 #   scripts/run-experiment.sh T               # 타이밍 위반형 (§4), 유형 하나 = 실행 하나 (§4.2)
@@ -10,7 +11,7 @@
 #   SCENARIOS="T-timer" scripts/run-experiment.sh T                 # 시나리오 지정
 #
 # 변조 실행: 유형의 시나리오(§4.1 표에서 "—"가 아닌 칸)를 한 게임 안에서 차례로 넣는다.
-#   - 실행 시간을 시나리오 수로 나눈 구간마다 시나리오 하나, 구간 안에 COUNT건(기본 20 = §4.2 시드당 20건)
+#   - 실행 시간을 시나리오 수로 나눈 구간마다 시나리오 하나, 구간 안에 COUNT건(기본 25 = §4.2 시드당 25건, PM 결정(2026-11-30) 4)
 #   - 간격 = max(500, 구간/(COUNT+1) − 지터/2) ms + 0~200ms 지터 (§4.2 "간격 ≥ 500ms")
 #   - 시나리오마다 labels_<시나리오>.jsonl·injector_<시나리오>.json, 합친 labels.jsonl
 # 채점:
@@ -37,7 +38,7 @@ SEEDS=${SEEDS:-"1 2 3 4 5"}
 DURATION=${DURATION:-600}
 SPEED_MS=${SPEED_MS:-50}
 DIFFICULTY=${DIFFICULTY:-hard}
-COUNT=${COUNT:-20}
+COUNT=${COUNT:-25}
 JITTER_MS=200
 SCENARIOS=${SCENARIOS:-$DEFAULT_SCENARIOS}
 RESULTS=${RESULTS:-results}
@@ -76,7 +77,7 @@ for seed in $SEEDS; do
   DIRS+=("$dir")
 done
 
-CONCURRENT=$(echo $SEEDS | wc -w | tr -d ' ')
+if [[ "$TYPE" == normal ]]; then CONCURRENT=$(echo $SEEDS | wc -w | tr -d ' '); else CONCURRENT=1; fi
 echo "exp=$EXP seeds=[$SEEDS] duration=${DURATION}s speed_ms=$SPEED_MS scenarios=[$SCENARIOS] count=$COUNT concurrent=$CONCURRENT commit=${COMMIT:0:7} dirty=$DIRTY"
 
 export EXP SEEDS DURATION SPEED_MS DIFFICULTY COUNT JITTER_MS SCENARIOS COMMIT DIRTY CONCURRENT \
@@ -92,6 +93,8 @@ GXX="$(g++ --version | head -1)"; CNPROC="$(nproc)"
 
 run_one() {  # $1 seed, $2 dir
   local s=$1 d=$2
+  local start
+  start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   local gcmd="./build/game/minesweeper --bot --difficulty $DIFFICULTY --seed $s --speed-ms $SPEED_MS --duration-sec $DURATION --addr-log $d/addr.jsonl --alert-log $d/alerts.jsonl --stats $d/stats.json"
   echo "$gcmd" > "$d/command.txt"
   $gcmd > "$d/stdout.txt" 2> "$d/stderr.txt" &
@@ -145,11 +148,14 @@ PY
   echo "$d game_exit=$gcode injector={$inj_codes} labels=$(wc -l < "$d/labels.jsonl" | tr -d " ")"
 }
 
-start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-pids=()
-for i in "${!seeds[@]}"; do run_one "${seeds[$i]}" "${dirs[$i]}" & pids+=($!); done
 fail=0
-for p in "${pids[@]}"; do wait "$p" || fail=1; done
+if (( CONCURRENT > 1 )); then   # 정상 실행: 시드 동시 실행 (§2 예외)
+  pids=()
+  for i in "${!seeds[@]}"; do run_one "${seeds[$i]}" "${dirs[$i]}" & pids+=($!); done
+  for p in "${pids[@]}"; do wait "$p" || fail=1; done
+else                            # 변조 실행: 시드 차례로
+  for i in "${!seeds[@]}"; do run_one "${seeds[$i]}" "${dirs[$i]}" || fail=1; done
+fi
 exit $fail
 '
 

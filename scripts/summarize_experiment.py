@@ -7,7 +7,7 @@
   TP·FN·stale은 score_<시나리오>.json(그 시나리오 라벨만 채점)에서 가져온다.
 - 지연: score.json에 원시 지연이 없어서 시드별 중앙값·p95·최대를 그대로 모으고, 표에는
   "시드별 p95 중 최댓값"과 "최대"를 낸다(합친 p95가 아님 — 원시 지연이 채점기에 생기면 바꾼다).
-- 실행 표: 시드별 오탐(FP)·오탐률은 score.json(실행 전체)에서 가져온다.
+- 실행 표: 시드별 오탐(FP)·오탐률은 score.json(실행 전체)에서 가져온다. 버린 판(abandoned_games)은 stats.json(봇 멈춤 판 교체, PM 결정 8).
 """
 from __future__ import annotations
 
@@ -49,8 +49,8 @@ def main(dirs: list[str]) -> int:
     print(f"실험: {', '.join(sorted(exp))} · 폴더 {len(runs)}개 · 커밋 {runs[0][1]['commit'][:7]}"
           f"{' (dirty)' if any(r[1]['dirty'] for r in runs) else ''}\n")
 
-    print("| 폴더 | 게임 종료 코드 | 주입기 종료 코드 | 판(승/패) | 라벨 | FP | `mtd_end` 수 | 오탐률 | 10분당 FP |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| 폴더 | 게임 종료 코드 | 주입기 종료 코드 | 판(승/패) | 버린 판 | 라벨 | FP | `mtd_end` 수 | 오탐률 | 10분당 FP |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for d, meta, stats, score, per in runs:
         labels = sum(1 for line in (d / "labels.jsonl").read_text().splitlines() if line.strip()) \
             if (d / "labels.jsonl").exists() else 0
@@ -61,7 +61,7 @@ def main(dirs: list[str]) -> int:
         per10 = rates["false_positives_per_10min"]
         per10_s = "—" if per10 is None else f"{per10:.2f}"
         print(f"| {d.name} | {meta['exit_code']} | {inj_s} | {stats.get('games_won', '?')}/{stats.get('games_lost', '?')} "
-              f"| {labels} | {score['counts']['fp']} | {stats.get('mtd_end_count', '?')} "
+              f"| {stats.get('abandoned_games', '?')} | {labels} | {score['counts']['fp']} | {stats.get('mtd_end_count', '?')} "
               f"| {_pct(rates['false_positive_rate'])} | "
               f"{per10_s} |")
 

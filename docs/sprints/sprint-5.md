@@ -97,7 +97,7 @@ ID 번호는 담당 출신을 따른다: 0x = PM, 1x = 우진에게서 넘겨받
 | 11-30 | S5-06 1차 채점 파일 다시 만들기 | (이 PR) | 완료 | 칸별 p95 최대 52.0ms(`V-mine_field`) → 지연 목표 달성 |
 | 11-30 | S5-18 `mtd_unwatch` 마지막 검사 | #50 | 병합 | 단위 테스트 4개(바꾸고 바로 unwatch → alert 1, 정상 판 교체 1,000회 → 0, 구간 안 unwatch → 0, `mtd_free` → 1). 짧은 확인: `V-game_state` 50/50(시드 2 × 150초), 정상 120초 alert 0. ASan 0건, TSan은 `main`과 같은 3건. 12-05 재채점에서 확정 |
 | 11-30 | S5-12 `mtd_check` 판단 지점 검사 | #51 | 병합 | `test_limits` "hold 1ms + 사이에 `mtd_check`" 20/20(3회 반복 모두). `test_behavior` 단위 테스트 4개(안 바뀜 → `MTD_OK`, 구간 밖 변화 → `MTD_CHANGED`·alert 1·ack, 구간 안 → 검사 안 함, 미등록·초기화 전·해제 뒤 → `MTD_ERR`). 전체 14/14 |
-| 11-30 | S5-13 자원 측정 | (이 PR) | 리뷰 대기 | `bench_resource`·`bench/run_resource.sh`, 감시 변수 1·10·100·1000 × 3회 + 실제 게임 3회. 10개 기준 CPU +0.16%p, RSS +208KB → 목표 달성(PM 결정 8). 1000개 CPU +0.78%p, RSS +372KB, 갱신 p99 156µs. `bench/README.md`. 첫 실행은 게임 RSS를 `wait4` `ru_maxrss`로 잰 탓에 파이썬 메모리가 섞여 버리고 다시 돌렸다 |
+| 11-30 | S5-13 자원 측정 | #52 | 리뷰 대기 | `bench_resource`·`bench/run_resource.sh`, 감시 변수 1·10·100·1000 × 3회 + 실제 게임 3회. 10개 기준 CPU +0.16%p, RSS +208KB → 목표 달성(PM 결정 8). 1000개 CPU +0.78%p, RSS +372KB, 갱신 p99 156µs. `bench/README.md`. 첫 실행은 게임 RSS를 `wait4` `ru_maxrss`로 잰 탓에 파이썬 메모리가 섞여 버리고 다시 돌렸다 |
 
 ## 11-30 전유정 전달 사항 (1차 채점 뒤)
 1차 채점(`docs/results/2026-11-30_tamper.md`)으로 전유정 항목은 **모두 지금 시작할 수 있다**.

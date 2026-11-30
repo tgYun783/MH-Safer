@@ -399,3 +399,68 @@ TEST_CASE("S5-18: unwatch 없이 mtd_free해도 영역 안 변수를 마지막 �
     CHECK(items[0].actual == 999);
     CHECK(mtd_test_watch_count() == 0);
 }
+
+// ---- S5-12 (S4-12): mtd_check 판단 지점 검사 ----
+// 주기를 1000ms로 길게 잡아 검사 스레드의 주기 검사가 끼어들지 않게 한다.
+
+TEST_CASE("S5-12: 바뀌지 않았으면 MTD_OK, alert 0")
+{
+    Fixture f(1000);
+    std::uint32_t timer = 5;
+    REQUIRE(mtd_watch(&timer, 4, "timer") == MTD_OK);
+    for (int i = 0; i < 100; ++i) CHECK(mtd_check(&timer) == MTD_OK);
+    sleep_ms(50);
+    CHECK(f.col.count() == 0);
+    mtd_unwatch(&timer);
+}
+
+TEST_CASE("S5-12: 구간 밖 변화 → MTD_CHANGED, behavior alert 1, 다음 호출은 ack되어 MTD_OK")
+{
+    Fixture f(1000);
+    std::uint32_t timer = 5;
+    REQUIRE(mtd_watch(&timer, 4, "timer") == MTD_OK);
+    timer = 0;
+    CHECK(mtd_check(&timer) == MTD_CHANGED);
+    CHECK(mtd_check(&timer) == MTD_OK);
+    REQUIRE(f.col.wait_for(1, 500));
+    sleep_ms(50);
+    auto items = f.col.items();
+    REQUIRE(items.size() == 1);
+    CHECK(items[0].kind == MTD_KIND_BEHAVIOR);
+    CHECK(items[0].rule == "allowed_in_tags");
+    CHECK(items[0].expected == 5);
+    CHECK(items[0].actual == 0);
+    mtd_unwatch(&timer);
+}
+
+TEST_CASE("S5-12: 열린 구간 안에서는 검사하지 않는다(MTD_OK), mtd_end 뒤에도 alert 0")
+{
+    Fixture f(1000);
+    std::uint32_t timer = 5;
+    REQUIRE(mtd_watch(&timer, 4, "timer") == MTD_OK);
+    {
+        mtd::Scope tick{"tick"};
+        ++timer;  // 구간 안 합법 변경
+        CHECK(mtd_check(&timer) == MTD_OK);
+    }
+    CHECK(mtd_check(&timer) == MTD_OK);  // mtd_end가 섀도를 맞췄다
+    sleep_ms(50);
+    CHECK(f.col.count() == 0);
+    mtd_unwatch(&timer);
+}
+
+TEST_CASE("S5-12: 미등록 주소·초기화 전·해제 뒤는 MTD_ERR")
+{
+    std::uint32_t x = 0;
+    CHECK(mtd_check(&x) == MTD_ERR);  // 초기화 전
+    {
+        Fixture f(1000);
+        CHECK(mtd_check(&x) == MTD_ERR);      // 미등록
+        CHECK(mtd_check(nullptr) == MTD_ERR);
+        REQUIRE(mtd_watch(&x, 4, "timer") == MTD_OK);
+        x = 7;
+        CHECK(mtd_check(&x) == MTD_CHANGED);
+        mtd_unwatch(&x);
+        CHECK(mtd_check(&x) == MTD_ERR);      // 해제 뒤
+    }
+}

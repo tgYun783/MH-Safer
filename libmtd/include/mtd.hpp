@@ -32,6 +32,11 @@ public:
     template <class T>
     int  unwatch(T &var) { return mtd_unwatch(&var); }
 
+    /* 판단 지점 검사: MTD_OK·MTD_CHANGED·MTD_ERR (mtd.h) */
+    int  check(const void *addr) { return mtd_check(addr); }
+    template <class T>
+    int  check(const T &var) { return mtd_check(&var); }
+
     void event(const char *name) { mtd_event(name); }
 
 private:

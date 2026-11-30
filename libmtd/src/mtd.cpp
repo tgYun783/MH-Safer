@@ -14,6 +14,7 @@
  * 테이블에서 지우므로, 반환 후 검사 스레드가 그 주소를 읽는 일은 없다.
  * 마지막 검사(S5-18): mtd_unwatch·mtd_free는 지우기 직전에 구간 밖 변화를 한 번 더 본다.
  * 다음 주기 검사 전에 해제되는 변조(예: 승리 위조 직후 판 정리)를 놓치지 않게 한다.
+ * 판단 지점 검사(S5-12): mtd_check는 같은 구간 밖 비교를 호출한 자리에서 한다(일시 변조 대응).
  * 알림 콜백은 락을 놓고 부른다(콜백이 느려도 게임 스레드를 막지 않게).
  *
  * 경계: 모든 extern "C" 함수는 예외를 밖으로 내보내지 않는다.
@@ -180,11 +181,27 @@ public:
             if (!running_) return MTD_ERR;
             auto it = vars_.find(reinterpret_cast<std::uintptr_t>(addr));
             if (it == vars_.end()) return MTD_ERR;
-            notify = final_check(it->second);
+            notify = check_now(it->second);
             vars_.erase(it);
         }
         if (notify) cv_.notify_all();
         return MTD_OK;
+    }
+
+    /* 판단 지점 검사 (S5-12). 구간 밖이면 주기 검사와 같은 판정을 지금 한 번 한다.
+     * 반환: MTD_OK(같음 또는 열린 구간 안), MTD_CHANGED(바뀜 → behavior alert, ack), MTD_ERR(미등록) */
+    int check(const void *addr)
+    {
+        bool changed = false;
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            if (!running_) return MTD_ERR;
+            auto it = vars_.find(reinterpret_cast<std::uintptr_t>(addr));
+            if (it == vars_.end()) return MTD_ERR;
+            changed = check_now(it->second);
+        }
+        if (changed) cv_.notify_all();
+        return changed ? MTD_CHANGED : MTD_OK;
     }
 
     void begin(const char *tag)
@@ -260,7 +277,7 @@ public:
             auto hi = lo + it->second;
             for (auto vit = vars_.begin(); vit != vars_.end();) {
                 if (vit->first >= lo && vit->first < hi) {
-                    notify |= final_check(vit->second);
+                    notify |= check_now(vit->second);
                     vit = vars_.erase(vit);
                 } else {
                     ++vit;
@@ -315,10 +332,10 @@ private:
         return true;
     }
 
-    /* 감시를 지우기 직전 마지막 검사 (S5-18, 락 보유 상태). 구간 밖이면 검사 스레드의 주기 검사와
-     * 같은 판정(behavior)을 한 번 더 한다. 열린 구간 안에서 지우는 변수는 검사하지 않는다:
-     * 그 구간의 변화는 합법이고, 예측 검사는 mtd_end에서만 한다(지운 변수는 mtd_end가 보지 않음). */
-    bool final_check(Var &v) { return v.window_depth == 0 && detect_outside(v, now_ns()); }
+    /* 주기 밖 즉시 검사 (락 보유 상태): 해제 직전 마지막 검사(S5-18)와 mtd_check(S5-12)가 쓴다.
+     * 구간 밖이면 검사 스레드의 주기 검사와 같은 판정(behavior)을 지금 한 번 한다. 열린 구간 안의
+     * 변수는 검사하지 않는다: 그 구간의 변화는 합법이고, 예측 검사는 mtd_end에서만 한다. */
+    bool check_now(Var &v) { return v.window_depth == 0 && detect_outside(v, now_ns()); }
 
     /* 구간 종료: required_event 게이트 → 예측 검사 → 섀도 동기화. (락 보유 상태) */
     bool close_window(Var &v, std::uint64_t ns)
@@ -600,6 +617,15 @@ int mtd_unwatch(void *addr)
 {
     try {
         return engine().unwatch(addr);
+    } catch (...) {
+        return MTD_ERR;
+    }
+}
+
+int mtd_check(const void *addr)
+{
+    try {
+        return engine().check(addr);
     } catch (...) {
         return MTD_ERR;
     }

@@ -16,7 +16,8 @@
   "latency_ns": {
     "median": null,
     "p95": null,
-    "max": null
+    "max": null,
+    "raw": []
   },
   "by_kind": {
     "behavior": {
@@ -33,7 +34,8 @@
       "latency_ns": {
         "median": null,
         "p95": null,
-        "max": null
+        "max": null,
+        "raw": []
       }
     },
     "prediction": {
@@ -50,7 +52,54 @@
       "latency_ns": {
         "median": null,
         "p95": null,
-        "max": null
+        "max": null,
+        "raw": []
+      }
+    }
+  },
+  "by_scenario": {
+    "H-timer": {
+      "tp": 0,
+      "fn": 0,
+      "stale": 0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null,
+        "raw": []
+      }
+    },
+    "H-mines_remaining": {
+      "tp": 0,
+      "fn": 0,
+      "stale": 0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null,
+        "raw": []
+      }
+    },
+    "H-cell_state": {
+      "tp": 0,
+      "fn": 0,
+      "stale": 0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null,
+        "raw": []
+      }
+    },
+    "H-cells_opened": {
+      "tp": 0,
+      "fn": 0,
+      "stale": 0,
+      "latency_ns": {
+        "median": null,
+        "p95": null,
+        "max": null,
+        "raw": []
       }
     }
   },
@@ -69,7 +118,8 @@
       "latency_ns": {
         "median": null,
         "p95": null,
-        "max": null
+        "max": null,
+        "raw": []
       }
     },
     "AND": {
@@ -86,7 +136,8 @@
       "latency_ns": {
         "median": null,
         "p95": null,
-        "max": null
+        "max": null,
+        "raw": []
       }
     },
     "behavior_only": {
@@ -103,7 +154,8 @@
       "latency_ns": {
         "median": null,
         "p95": null,
-        "max": null
+        "max": null,
+        "raw": []
       }
     },
     "prediction_only": {
@@ -120,7 +172,8 @@
       "latency_ns": {
         "median": null,
         "p95": null,
-        "max": null
+        "max": null,
+        "raw": []
       }
     }
   }

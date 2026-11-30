@@ -1,5 +1,6 @@
 #include "minesweeper.hpp"
 #include "address_log.hpp"
+#include "game_session.hpp"
 #include "mtd_glue.hpp"
 
 #include <chrono>
@@ -145,8 +146,8 @@ int run_bot(const Options &options, minesweeper::StateObserver observer, RunStat
     std::uint64_t lost_games = 0;
     std::uint64_t abandoned_games = 0;
     std::uint32_t game_seed = options.seed;
-    auto game = std::make_unique<Game>(config, game_seed,
-                                       minesweeper::StateAllocator{}, observer);
+    std::unique_ptr<Game> game;
+    minesweeper::replace_game(game, config, game_seed, observer);
     const auto started_at = std::chrono::steady_clock::now();
     auto next_tick = started_at + std::chrono::seconds(1);
     auto next_status = started_at + std::chrono::seconds(10);
@@ -168,9 +169,7 @@ int run_bot(const Options &options, minesweeper::StateObserver observer, RunStat
                 ++lost_games;
             }
             ++game_seed;
-            game.reset();  // state_free + unwatch before the next state_alloc
-            game = std::make_unique<Game>(config, game_seed,
-                                          minesweeper::StateAllocator{}, observer);
+            minesweeper::replace_game(game, config, game_seed, observer);
             stuck_since.reset();
             continue;
         }
@@ -178,12 +177,9 @@ int run_bot(const Options &options, minesweeper::StateObserver observer, RunStat
         if (!bot.has_safe_hidden_cells(*game)) {
             if (!stuck_since.has_value()) {
                 stuck_since = now;
-            } else if (now - *stuck_since >= std::chrono::seconds(1)) {
-                ++abandoned_games;
-                ++game_seed;
-                game.reset();  // state_free + unwatch before the next state_alloc
-                game = std::make_unique<Game>(config, game_seed,
-                                              minesweeper::StateAllocator{}, observer);
+            } else if (minesweeper::abandon_stuck_game(
+                           game, config, game_seed, observer, abandoned_games,
+                           *stuck_since, now)) {
                 stuck_since.reset();
                 continue;
             }

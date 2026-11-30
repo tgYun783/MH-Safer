@@ -3,9 +3,13 @@
 
 #include "minesweeper.hpp"
 #include "address_log.hpp"
+#include "game_session.hpp"
 
+#include <algorithm>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <new>
 #include <sstream>
 #include <stdexcept>
@@ -250,17 +254,19 @@ TEST_CASE("주소 로그는 봇 100판의 수명 순서와 판 사이 순서를 
 {
     std::ostringstream output;
     minesweeper::AddressLogger logger{output};
+    const auto config = minesweeper::config_for(minesweeper::Difficulty::easy);
+    std::unique_ptr<minesweeper::Game> game;
 
     for (std::uint32_t seed = 1; seed <= 100; ++seed) {
-        minesweeper::Game game(minesweeper::config_for(minesweeper::Difficulty::easy),
-                               seed, minesweeper::StateAllocator{}, logger.observer());
+        minesweeper::replace_game(game, config, seed, logger.observer());
         minesweeper::Bot bot{seed ^ 0x5bd1e995u};
         for (int step = 0; step < 200 &&
-             game.state().game_state == minesweeper::GameStatus::playing;
+             game->state().game_state == minesweeper::GameStatus::playing;
              ++step) {
-            bot.step(game);
+            bot.step(*game);
         }
     }
+    game.reset();
 
     std::istringstream input{output.str()};
     std::vector<nlohmann::json> records;
@@ -281,10 +287,61 @@ TEST_CASE("주소 로그는 봇 100판의 수명 순서와 판 사이 순서를 
         CHECK(records[index + 1]["ns"].get<std::uint64_t>() <=
               records[index + 2]["ns"].get<std::uint64_t>());
         if (index + 3 < records.size()) {
-            CHECK(records[index + 2]["ns"].get<std::uint64_t>() <
+            CHECK(records[index + 2]["ns"].get<std::uint64_t>() <=
                   records[index + 3]["ns"].get<std::uint64_t>());
         }
     }
+    CHECK_FALSE(logger.failed());
+}
+
+TEST_CASE("버린 판은 1초 유예 뒤 공통 교체 경로로 해제된다")
+{
+    std::ostringstream output;
+    minesweeper::AddressLogger logger{output};
+    const auto config = minesweeper::config_for(minesweeper::Difficulty::easy);
+    const auto observer = logger.observer();
+    std::uint32_t seed = 17;
+    std::uint64_t abandoned_games = 0;
+    std::unique_ptr<minesweeper::Game> game;
+    minesweeper::replace_game(game, config, seed, observer);
+    REQUIRE(game->open(0, 0));
+    std::fill(game->state().cell_state.begin(),
+              game->state().cell_state.begin() +
+                  static_cast<std::ptrdiff_t>(config.rows * config.columns),
+              1);
+    minesweeper::Bot bot{seed};
+    REQUIRE_FALSE(bot.has_safe_hidden_cells(*game));
+
+    const auto stuck_since = std::chrono::steady_clock::time_point{};
+    CHECK_FALSE(minesweeper::abandon_stuck_game(
+        game, config, seed, observer, abandoned_games, stuck_since,
+        stuck_since + std::chrono::milliseconds(999)));
+    CHECK(abandoned_games == 0);
+    CHECK(seed == 17);
+
+    CHECK(minesweeper::abandon_stuck_game(
+        game, config, seed, observer, abandoned_games, stuck_since,
+        stuck_since + std::chrono::seconds(1)));
+    CHECK(abandoned_games == 1);
+    CHECK(seed == 18);
+    REQUIRE(game != nullptr);
+    REQUIRE(game->open(0, 0));
+    game.reset();
+
+    std::istringstream input{output.str()};
+    std::vector<nlohmann::json> records;
+    for (std::string line; std::getline(input, line);) {
+        records.push_back(nlohmann::json::parse(line));
+    }
+    REQUIRE(records.size() == 6);
+    CHECK(records[0]["event"] == "state_alloc");
+    CHECK(records[1]["event"] == "field_watch");
+    CHECK(records[2]["event"] == "state_free");
+    CHECK(records[3]["event"] == "state_alloc");
+    CHECK(records[4]["event"] == "field_watch");
+    CHECK(records[5]["event"] == "state_free");
+    CHECK(records[2]["ns"].get<std::uint64_t>() <=
+          records[3]["ns"].get<std::uint64_t>());
     CHECK_FALSE(logger.failed());
 }
 

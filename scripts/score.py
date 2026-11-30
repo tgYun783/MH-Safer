@@ -183,7 +183,10 @@ def _parse_inputs(
         hidden = record.get("hidden")
         if not isinstance(hidden, bool):
             raise ScoreError(f"{where}.hidden: expected a boolean")
-        parsed_labels.append({**record, "stale": _is_stale(record, allocations)})
+        scenario = _required_string(record, "scenario", where)
+        parsed_labels.append(
+            {**record, "scenario": scenario, "stale": _is_stale(record, allocations)}
+        )
 
     parsed_alerts: list[dict[str, Any]] = []
     for index, record in enumerate(alerts):
@@ -298,6 +301,7 @@ def _metrics(
             "median": _percentile(delays, 0.5),
             "p95": _percentile(delays, 0.95),
             "max": max(delays) if delays else None,
+            "raw": delays,
         },
     }
 
@@ -325,6 +329,22 @@ def score(
                        window_ns, legal_scopes, elapsed_seconds)
         for name, strategy in strategies.items()
     }
+    or_events = _events(parsed_alerts, "OR", window_ns)
+    by_scenario = {}
+    for scenario in dict.fromkeys(item["scenario"] for item in parsed_labels):
+        metrics = _metrics(
+            [item for item in parsed_labels if item["scenario"] == scenario],
+            or_events,
+            window_ns,
+            legal_scopes,
+            elapsed_seconds,
+        )
+        by_scenario[scenario] = {
+            "tp": metrics["tp"],
+            "fn": metrics["fn"],
+            "stale": metrics["stale"],
+            "latency_ns": metrics["latency_ns"],
+        }
     return {
         "window_ms": window_ms,
         "counts": {key: comparison["OR"][key] for key in
@@ -336,6 +356,7 @@ def score(
             "behavior": comparison["behavior_only"],
             "prediction": comparison["prediction_only"],
         },
+        "by_scenario": by_scenario,
         "fusion_comparison": comparison,
     }
 

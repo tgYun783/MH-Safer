@@ -331,3 +331,71 @@ TEST_CASE("11-16 결정: 규칙과 크기가 다른 mtd_watch는 거부, 배열�
     mtd_unwatch(field);
     mtd_unwatch(&timer);
 }
+
+// ---- S5-18 (S4-19): mtd_unwatch·mtd_free 마지막 검사 ----
+// 주기 T를 길게(1초) 잡아 검사 스레드의 주기 검사가 끼어들 수 없게 한다. alert는 마지막 검사에서만 난다.
+
+TEST_CASE("S5-18: 구간 밖에서 바꾸고 바로 unwatch → behavior alert 1")
+{
+    Fixture f(1000);
+    std::uint32_t timer = 5;
+    REQUIRE(mtd_watch(&timer, 4, "timer") == MTD_OK);
+    timer = 0;  // 구간 밖 변조 (V-timer와 같은 모양)
+    REQUIRE(mtd_unwatch(&timer) == MTD_OK);
+    REQUIRE(f.col.wait_for(1, 500));
+    auto items = f.col.items();
+    REQUIRE(items.size() == 1);
+    CHECK(items[0].kind == MTD_KIND_BEHAVIOR);
+    CHECK(items[0].name == "timer");
+    CHECK(items[0].rule == "allowed_in_tags");
+    CHECK(items[0].expected == 5);
+    CHECK(items[0].actual == 0);
+    CHECK(mtd_unwatch(&timer) == MTD_ERR);  // 이미 지운 주소
+}
+
+TEST_CASE("S5-18: 정상 판 교체(구간 안 변경 → 구간 닫힘 → unwatch) → alert 0")
+{
+    Fixture f(1000);
+    for (int round = 0; round < 1000; ++round) {
+        auto *timer = new std::uint32_t{0};
+        REQUIRE(mtd_watch(timer, 4, "timer") == MTD_OK);
+        {
+            mtd::Scope tick{"tick"};
+            ++*timer;
+        }
+        REQUIRE(mtd_unwatch(timer) == MTD_OK);
+        delete timer;
+    }
+    sleep_ms(100);
+    CHECK(f.col.count() == 0);
+}
+
+TEST_CASE("S5-18: 열린 구간 안에서 unwatch하면 마지막 검사를 하지 않는다")
+{
+    Fixture f(1000);
+    std::uint32_t timer = 5;
+    REQUIRE(mtd_watch(&timer, 4, "timer") == MTD_OK);
+    mtd_begin("tick");
+    timer = 6;  // 구간 안 합법 변경
+    REQUIRE(mtd_unwatch(&timer) == MTD_OK);
+    mtd_end();
+    sleep_ms(100);
+    CHECK(f.col.count() == 0);
+}
+
+TEST_CASE("S5-18: unwatch 없이 mtd_free해도 영역 안 변수를 마지막 검사한다")
+{
+    Fixture f(1000);
+    auto *timer = static_cast<std::uint32_t *>(mtd_alloc(sizeof(std::uint32_t)));
+    REQUIRE(timer != nullptr);
+    *timer = 5;
+    REQUIRE(mtd_watch(timer, 4, "timer") == MTD_OK);
+    *timer = 999;
+    mtd_free(timer);
+    REQUIRE(f.col.wait_for(1, 500));
+    auto items = f.col.items();
+    REQUIRE(items.size() == 1);
+    CHECK(items[0].expected == 5);
+    CHECK(items[0].actual == 999);
+    CHECK(mtd_test_watch_count() == 0);
+}

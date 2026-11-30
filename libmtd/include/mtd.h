@@ -62,7 +62,7 @@ void mtd_shutdown(void);
 void *mtd_alloc(size_t size);
 
 /* mtd_alloc 영역 반환. 그 안의 감시는 먼저 mtd_unwatch 할 것
- * (빠뜨려도 라이브러리가 영역 안 감시를 정리한다). NULL·모르는 포인터는 무시.
+ * (빠뜨려도 라이브러리가 영역 안 감시를 마지막 검사 후 정리한다). NULL·모르는 포인터는 무시.
  * mtd_shutdown은 남은 mtd_alloc 영역을 모두 반환한다. */
 void  mtd_free(void *p);
 
@@ -71,7 +71,9 @@ void  mtd_free(void *p);
 int  mtd_watch(void *addr, size_t size, const char *name);
 
 /* 감시 해제. 반환 후 검사 스레드는 addr를 더 읽지 않는다(락 동기화).
- * 감시 메모리를 해제하기 전에 반드시 부른다. 미등록 주소면 MTD_ERR. */
+ * 감시 메모리를 해제하기 전에 반드시 부른다. 미등록 주소면 MTD_ERR.
+ * 지우기 직전 마지막 검사(2026-11-30 추가): 열린 구간 밖이면 섀도와 비교해, 바뀌었으면
+ * behavior alert를 낸다(검사 스레드가 전달). 열린 구간 안에서 부르면 검사하지 않는다. */
 int  mtd_unwatch(void *addr);
 
 /* --- 합법 변경 구간 (이 구간 안의 변화는 합법으로 간주, mtd_end에서 규칙 검사) --- */

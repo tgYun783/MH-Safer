@@ -6,12 +6,13 @@
 - 시나리오 표: 시나리오(칸)별로 시드를 합친 TP·FN·stale·탐지율. 탐지율 = TP / (TP + FN) (docs/experiment.md §5).
   TP·FN·stale은 score_<시나리오>.json(그 시나리오 라벨만 채점)에서 가져온다.
 - 지연: score.json에 원시 지연이 없어서 시드별 중앙값·p95·최대를 그대로 모으고, 표에는
-  "시드별 p95 중 최댓값"과 "최대"를 낸다(합친 p95가 아님 — 원시 지연이 채점기에 생기면 바꾼다).
+  각 시드의 원시 TP 지연을 합쳐 중앙값·p95·최대를 계산한다.
 - 실행 표: 시드별 오탐(FP)·오탐률은 score.json(실행 전체)에서 가져온다. 버린 판(abandoned_games)은 stats.json(봇 멈춤 판 교체, PM 결정 8).
 """
 from __future__ import annotations
 
 import json
+import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -27,6 +28,18 @@ def _ms(ns: float | None) -> str:
 
 def _pct(x: float | None) -> str:
     return "—" if x is None else f"{x * 100:.1f}%"
+
+
+def _percentile(values: list[int], percentile: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    position = (len(ordered) - 1) * percentile
+    lower = math.floor(position)
+    upper = math.ceil(position)
+    if lower == upper:
+        return float(ordered[lower])
+    return ordered[lower] + (ordered[upper] - ordered[lower]) * (position - lower)
 
 
 def main(dirs: list[str]) -> int:
@@ -71,7 +84,7 @@ def main(dirs: list[str]) -> int:
           f"{_pct(total_fp / total_scopes) if total_scopes else '—'}")
 
     agg: dict[str, dict] = defaultdict(lambda: {"tp": 0, "fn": 0, "stale": 0, "hidden": 0, "hidden_tp": 0,
-                                               "p95": [], "max": [], "median": [], "missing": 0,
+                                               "raw": [], "missing": 0,
                                                "behavior_tp": 0, "prediction_tp": 0})
     order: list[str] = []
     for _, meta, _, _, per in runs:
@@ -89,25 +102,24 @@ def main(dirs: list[str]) -> int:
             a["hidden_tp"] += c["hidden_tp"]
             a["behavior_tp"] += sj["by_kind"]["behavior"]["tp"] + sj["by_kind"]["behavior"]["hidden_tp"]
             a["prediction_tp"] += sj["by_kind"]["prediction"]["tp"] + sj["by_kind"]["prediction"]["hidden_tp"]
-            for k in ("median", "p95", "max"):
-                if sj["latency_ns"][k] is not None:
-                    a[k].append(sj["latency_ns"][k])
+            a["raw"].extend(sj["latency_ns"]["raw"])
     if not order:
         return 0
 
     print("\n| 시나리오 | 유효 라벨(stale 제외) | stale | TP | FN | 탐지율 | 은닉형 탐지 | behavior / prediction 탐지 "
-          "| 지연 중앙값(시드별 중앙값의 중앙값, ms) | 시드별 p95 최댓값(ms) | 최대(ms) |")
+          "| 지연 중앙값(ms) | p95(ms) | 최대(ms) |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
     for sc in order:
         a = agg[sc]
         valid = a["tp"] + a["fn"] + a["hidden"]
         rate = a["tp"] / (a["tp"] + a["fn"]) if a["tp"] + a["fn"] else None
         hid = f"{a['hidden_tp']}/{a['hidden']}" if a["hidden"] else "—"
-        med = sorted(a["median"])[len(a["median"]) // 2] if a["median"] else None
+        med = _percentile(a["raw"], 0.5)
         note = f" (채점 파일 없음 {a['missing']})" if a["missing"] else ""
         print(f"| `{sc}`{note} | {valid} | {a['stale']} | {a['tp']} | {a['fn']} | {_pct(rate)} | {hid} "
               f"| {a['behavior_tp']} / {a['prediction_tp']} | {_ms(med)} "
-              f"| {_ms(max(a['p95']) if a['p95'] else None)} | {_ms(max(a['max']) if a['max'] else None)} |")
+              f"| {_ms(_percentile(a['raw'], 0.95))} "
+              f"| {_ms(max(a['raw']) if a['raw'] else None)} |")
     return 0
 
 

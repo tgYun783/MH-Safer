@@ -154,6 +154,35 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["counts"]["stale"], 1)
         self.assertEqual(result["counts"]["hidden_tp"], 1)
 
+    def test_scenario_breakdown_keeps_raw_tp_latencies_for_mixed_input(self):
+        labels = [
+            label(1_000_000_000, "timer"),
+            label(2_000_000_000, "timer"),
+            label(3_000_000_000, "game_state", "0x1008"),
+            label(4_000_000_000, "game_state", "0x1008"),
+            label(10_000_000_000, "game_state", "0x1008"),
+        ]
+        labels[2]["scenario"] = "V-game_state"
+        labels[3]["scenario"] = "V-game_state"
+        labels[4]["scenario"] = "V-game_state"
+        alerts = [
+            alert(1_100_000_000),
+            alert(2_150_000_000),
+            alert(3_200_000_000, "game_state"),
+        ]
+        addr_log = addresses()
+        addr_log[-1]["ns"] = 9_000_000_000
+
+        result = score(labels, alerts, addr_log, window_ms=300)
+        timer = result["by_scenario"]["T-timer"]
+        game_state = result["by_scenario"]["V-game_state"]
+
+        self.assertEqual((timer["tp"], timer["fn"], timer["stale"]), (2, 0, 0))
+        self.assertEqual(timer["latency_ns"]["raw"], [100_000_000, 150_000_000])
+        self.assertEqual(timer["latency_ns"]["p95"], 147_500_000)
+        self.assertEqual((game_state["tp"], game_state["fn"], game_state["stale"]), (1, 1, 1))
+        self.assertEqual(game_state["latency_ns"]["raw"], [200_000_000])
+
     def test_consistency_alert_matches_forged_win_label(self):
         # 일관성 alert name = when.variable(game_state)이라 V-game_state 라벨과 묶인다 (interface.md §7)
         result = score(

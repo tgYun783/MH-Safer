@@ -94,7 +94,7 @@
 ## 5. 채점 (`docs/interface.md` §4 그대로)
 - 탐지 윈도우 **W = 200ms**. 같은 `name`의 alert가 `inject_ns ≤ detect_ns ≤ inject_ns + W`에 하나 이상 있으면 TP.
 - 탐지율 = TP / (`hidden=false` 라벨 수 − stale), 행위·예측 alert를 나눠서도 집계(`kind`).
-- 탐지 지연: TP마다 `detect_ns - inject_ns`. 중앙값·p95·최대를 보고한다. 목표 판정은 **p95**로 한다(§7, 11-16).
+- 탐지 지연: TP마다 `detect_ns - inject_ns`. `score.json`의 `by_scenario[시나리오].latency_ns.raw`에 TP별 원시 지연을 기록하고, 여기서 시나리오별 중앙값·p95·최대를 계산한다. 목표 판정은 **p95**로 한다(§7, 11-16).
 - 은닉형은 별도 표로 보고.
 
 채점기 실행:
@@ -103,7 +103,7 @@ python3 scripts/score.py --labels results/<run>/labels.jsonl \
   --alerts results/<run>/alerts.jsonl --addr-log results/<run>/addr.jsonl \
   --stats results/<run>/stats.json --meta results/<run>/meta.json
 ```
-`score.json`을 labels 폴더에 만들고 OR·AND·behavior-only·prediction-only 결합 결과를 같은 입력으로 출력한다. AND는 같은 변수의 behavior/prediction alert를 W 안에서 한 쌍으로 묶으며, 각 alert는 한 쌍에만 쓴다.
+`score.json`을 labels 폴더에 만들고 OR·AND·behavior-only·prediction-only 결합 결과를 같은 입력으로 출력한다. `by_scenario`에는 시나리오별 TP·FN·stale과 TP별 원시 지연을 기록한다. AND는 같은 변수의 behavior/prediction alert를 W 안에서 한 쌍으로 묶으며, 각 alert는 한 쌍에만 쓴다.
 
 ## 6. 결과 저장
 ```

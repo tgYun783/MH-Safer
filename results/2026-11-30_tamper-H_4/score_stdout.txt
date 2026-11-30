@@ -9,7 +9,13 @@ OR                   0    0   75      0        n/a
 AND                  0    0    0      0        n/a
 behavior_only        0    0   75      0        n/a
 prediction_only      0    0    0      0        n/a
-score: results/2026-11-30_tamper-H_4/score_H-timer.json
+score: results/2026-11-30_tamper-H_4/score_H-cell_state.json
+strategy           TP   FN   FP  stale  detection
+OR                   0    0   75      0        n/a
+AND                  0    0    0      0        n/a
+behavior_only        0    0   75      0        n/a
+prediction_only      0    0    0      0        n/a
+score: results/2026-11-30_tamper-H_4/score_H-cells_opened.json
 strategy           TP   FN   FP  stale  detection
 OR                   0    0   75      0        n/a
 AND                  0    0    0      0        n/a
@@ -21,10 +27,4 @@ OR                   0    0   75      0        n/a
 AND                  0    0    0      0        n/a
 behavior_only        0    0   75      0        n/a
 prediction_only      0    0    0      0        n/a
-score: results/2026-11-30_tamper-H_4/score_H-cell_state.json
-strategy           TP   FN   FP  stale  detection
-OR                   0    0   75      0        n/a
-AND                  0    0    0      0        n/a
-behavior_only        0    0   75      0        n/a
-prediction_only      0    0    0      0        n/a
-score: results/2026-11-30_tamper-H_4/score_H-cells_opened.json
+score: results/2026-11-30_tamper-H_4/score_H-timer.json

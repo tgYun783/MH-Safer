@@ -1,0 +1,56 @@
+{
+ "experiment": "tamper-V",
+ "seed": 3,
+ "difficulty": "hard",
+ "speed_ms": 50,
+ "duration_sec": 600,
+ "scenarios": [
+  "V-timer",
+  "V-mines_remaining",
+  "V-mine_field",
+  "V-cell_state",
+  "V-cells_opened",
+  "V-game_state"
+ ],
+ "count_per_scenario": 25,
+ "command": "./build/game/minesweeper --bot --difficulty hard --seed 3 --speed-ms 50 --duration-sec 600 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --alert-log results/2026-11-30_tamper-V_3/alerts.jsonl --stats results/2026-11-30_tamper-V_3/stats.json",
+ "injector_commands": [
+  "./build/injector/mtd_injector --pid 302 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --labels results/2026-11-30_tamper-V_3/labels_V-timer.jsonl --scenario V-timer --count 25 --interval-ms 3746 --jitter-ms 200 --duration-sec 100 --seed 3 --stats results/2026-11-30_tamper-V_3/injector_V-timer.json",
+  "./build/injector/mtd_injector --pid 302 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --labels results/2026-11-30_tamper-V_3/labels_V-mines_remaining.jsonl --scenario V-mines_remaining --count 25 --interval-ms 3746 --jitter-ms 200 --duration-sec 100 --seed 3 --stats results/2026-11-30_tamper-V_3/injector_V-mines_remaining.json",
+  "./build/injector/mtd_injector --pid 302 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --labels results/2026-11-30_tamper-V_3/labels_V-mine_field.jsonl --scenario V-mine_field --count 25 --interval-ms 3746 --jitter-ms 200 --duration-sec 100 --seed 3 --stats results/2026-11-30_tamper-V_3/injector_V-mine_field.json",
+  "./build/injector/mtd_injector --pid 302 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --labels results/2026-11-30_tamper-V_3/labels_V-cell_state.jsonl --scenario V-cell_state --count 25 --interval-ms 3746 --jitter-ms 200 --duration-sec 100 --seed 3 --stats results/2026-11-30_tamper-V_3/injector_V-cell_state.json",
+  "./build/injector/mtd_injector --pid 302 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --labels results/2026-11-30_tamper-V_3/labels_V-cells_opened.jsonl --scenario V-cells_opened --count 25 --interval-ms 3746 --jitter-ms 200 --duration-sec 100 --seed 3 --stats results/2026-11-30_tamper-V_3/injector_V-cells_opened.json",
+  "./build/injector/mtd_injector --pid 302 --addr-log results/2026-11-30_tamper-V_3/addr.jsonl --labels results/2026-11-30_tamper-V_3/labels_V-game_state.jsonl --scenario V-game_state --count 25 --interval-ms 3746 --jitter-ms 200 --duration-sec 100 --seed 3 --stats results/2026-11-30_tamper-V_3/injector_V-game_state.json"
+ ],
+ "exit_code": 0,
+ "injector_exit_codes": {
+  "V-timer": 0,
+  "V-mines_remaining": 0,
+  "V-mine_field": 0,
+  "V-cell_state": 0,
+  "V-cells_opened": 0,
+  "V-game_state": 0
+ },
+ "commit": "ea300bef94fd04484a5043249f22e11f7f4ae123",
+ "dirty": false,
+ "build": "Release",
+ "rules": "game/rules.json",
+ "period_ms": 50,
+ "enable_mprotect": 0,
+ "window_ms": 200,
+ "concurrent_runs": 1,
+ "start_utc": "2026-11-30T05:39:29Z",
+ "end_utc": "2026-11-30T05:49:29Z",
+ "container": {
+  "image": "mh-safer-dev",
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "nproc": 8
+ },
+ "host": {
+  "os": "Darwin 25.5.0 arm64",
+  "cpu": "Apple M2",
+  "cores": "8",
+  "virtualization": "Docker Desktop (macOS)",
+  "docker": "29.8.0"
+ }
+}

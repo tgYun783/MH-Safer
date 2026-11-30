@@ -1,0 +1,8 @@
+[injector] H-timer labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] hidden: delay avg=0.521ms max=0.880ms timeouts=0
+[injector] H-mines_remaining labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] hidden: delay avg=0.493ms max=0.647ms timeouts=0
+[injector] H-cell_state labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] hidden: delay avg=0.476ms max=0.635ms timeouts=0
+[injector] H-cells_opened labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] hidden: delay avg=0.537ms max=1.257ms timeouts=0

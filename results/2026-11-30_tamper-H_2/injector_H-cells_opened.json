@@ -1,0 +1,15 @@
+{
+  "scenario": "H-cells_opened",
+  "labels": 25,
+  "write_errors": 0,
+  "freed_writes": 0,
+  "skipped": 0,
+  "freeze_timeouts": 0,
+  "order_errors": 0,
+  "bad_log_lines": 0,
+  "target_exited": false,
+  "allocs": 58,
+  "h_delay_avg_ms": 0.5071667200000001,
+  "h_delay_max_ms": 0.64425,
+  "h_timeouts": 0
+}

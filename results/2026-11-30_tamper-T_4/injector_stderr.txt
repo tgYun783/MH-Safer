@@ -1,0 +1,4 @@
+[injector] T-timer labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] T-mines_remaining labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] T-cell_state labels=25 write_errors=0 freed_writes=0 skipped=81 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0
+[injector] T-cells_opened labels=25 write_errors=0 freed_writes=0 skipped=0 freeze_timeouts=0 order_errors=0 bad_log_lines=0 target_exited=0

@@ -83,7 +83,8 @@ void *mtd_alloc(size_t size);       /* (선택) 보조 백엔드용 감시 전�
 void  mtd_free(void *p);            /* 11-11 추가: mtd_alloc 영역 반환. 그 안의 감시는 먼저 mtd_unwatch */
 int   mtd_watch(void *addr, size_t size, const char *name);  /* 등록 시 섀도 = 현재값 */
 int   mtd_unwatch(void *addr);      /* 11-11 추가: 반환 후 검사 스레드는 addr를 더 읽지 않음(락 동기화).
-                                       감시 메모리 해제 전 반드시 호출. 미등록 주소면 MTD_ERR */
+                                       감시 메모리 해제 전 반드시 호출. 미등록 주소면 MTD_ERR.
+                                       11-30 추가(S5-18): 지우기 직전 마지막 검사 — 아래 "감시 대상 수명" */
 
 /* 합법 변경 구간 (RAII 래퍼는 mtd.hpp의 mtd::Scope) */
 void  mtd_begin(const char *tag);   /* 이 구간 안 변화는 '합법' */
@@ -99,6 +100,7 @@ void  mtd_event(const char *name);
 - **검사 주기 T가 탐지 지연을 지배.** 주기 스윕(`docs/poc/period-sweep.md`) 결과 max 지연 ≈ T+5ms, CPU는 1000변수에도 0.06~0.21%로 무시 가능 → 제약은 지연. 목표 100ms를 2배 마진으로 지키는 **T = 50ms 확정**(max 54ms).
 - 변수 크기: v1은 `uint64_t` 이하 스칼라 우선. 지뢰 배치(배열)·칸 상태(배열)는 **바이트 비교**(11-11 결정): 섀도에 배열 전체 사본을 두고 `memcmp`, 차이가 나면 요소별로 규칙 검사(`per_element_monotonic`). 해시는 alert의 `expected/actual` 표현이 필요할 때만 계산. 배열 검사 오버헤드: 480바이트 1회 13.3ns, 게임 구성(배열 2개 포함) 검사 CPU 0.04%로 배열 없을 때와 차이 없음(`docs/poc/array-compare.md`, 11-16 측정).
 - 감시 대상 수명(11-11 결정): 감시 메모리가 재할당되는 프로그램을 지원한다. 사용자는 해제 직전 `mtd_unwatch`, 새 영역 할당 직후 `mtd_watch`를 부른다. 지뢰찾기는 판마다 `GameState`를 새로 할당한다(PR #10).
+- **해제 직전 마지막 검사(11-30, S5-18)**: `mtd_unwatch`와 `mtd_free`(영역 안 감시 정리)는 지우기 직전에 검사 스레드와 같은 구간 밖 비교를 한 번 한다. 바뀌었으면 behavior alert(`rule` = `allowed_in_tags`/`immutable`)를 큐에 넣고 검사 스레드가 전달한다. 열린 구간 안에서 지우는 변수는 검사하지 않는다(그 구간의 변화는 합법이고, 예측 검사는 `mtd_end`에서만 한다). 근거: 1차 변조 채점에서 `V-game_state` FN 56건이 모두 쓰기 뒤 44ms 안에 판이 해제돼 다음 주기 검사 전에 감시가 풀린 것이었다(`docs/results/2026-11-30_tamper.md`). 수정 후 `V-game_state` 50/50(시드 2 × 150초, 짧은 확인), 정상 플레이 alert 0. `mtd_shutdown`은 마지막 검사 없이 지운다(프로그램 종료 경로).
 - 콜백은 검사 스레드에서 호출 → 사용자 콜백 안에서 무거운 작업 금지 (문서화).
 
 ## 4. 탐지 로직

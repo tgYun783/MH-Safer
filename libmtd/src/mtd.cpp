@@ -12,6 +12,8 @@
  *
  * 메모리 안전: 감시 주소는 락을 잡은 상태에서만 읽는다. mtd_unwatch는 같은 락으로
  * 테이블에서 지우므로, 반환 후 검사 스레드가 그 주소를 읽는 일은 없다.
+ * 마지막 검사(S5-18): mtd_unwatch·mtd_free는 지우기 직전에 구간 밖 변화를 한 번 더 본다.
+ * 다음 주기 검사 전에 해제되는 변조(예: 승리 위조 직후 판 정리)를 놓치지 않게 한다.
  * 알림 콜백은 락을 놓고 부른다(콜백이 느려도 게임 스레드를 막지 않게).
  *
  * 경계: 모든 extern "C" 함수는 예외를 밖으로 내보내지 않는다.
@@ -172,9 +174,17 @@ public:
 
     int unwatch(void *addr)
     {
-        std::lock_guard<std::mutex> lk(mu_);
-        if (!running_) return MTD_ERR;
-        return vars_.erase(reinterpret_cast<std::uintptr_t>(addr)) ? MTD_OK : MTD_ERR;
+        bool notify = false;
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            if (!running_) return MTD_ERR;
+            auto it = vars_.find(reinterpret_cast<std::uintptr_t>(addr));
+            if (it == vars_.end()) return MTD_ERR;
+            notify = final_check(it->second);
+            vars_.erase(it);
+        }
+        if (notify) cv_.notify_all();
+        return MTD_OK;
     }
 
     void begin(const char *tag)
@@ -239,18 +249,27 @@ public:
     void release(void *p)
     {
         if (p == nullptr) return;
-        std::lock_guard<std::mutex> lk(mu_);
-        auto it = allocs_.find(p);
-        if (it == allocs_.end()) return;
-        /* 사용자가 unwatch를 빠뜨렸어도 해제된 페이지를 읽지 않게 영역 안 감시를 지운다 */
-        auto lo = reinterpret_cast<std::uintptr_t>(p);
-        auto hi = lo + it->second;
-        for (auto vit = vars_.begin(); vit != vars_.end();) {
-            if (vit->first >= lo && vit->first < hi) vit = vars_.erase(vit);
-            else ++vit;
+        bool notify = false;
+        {
+            std::lock_guard<std::mutex> lk(mu_);
+            auto it = allocs_.find(p);
+            if (it == allocs_.end()) return;
+            /* 사용자가 unwatch를 빠뜨렸어도 해제된 페이지를 읽지 않게 영역 안 감시를 지운다.
+             * 지우기 전에 마지막 검사(S5-18): 페이지는 아직 매핑돼 있다. */
+            auto lo = reinterpret_cast<std::uintptr_t>(p);
+            auto hi = lo + it->second;
+            for (auto vit = vars_.begin(); vit != vars_.end();) {
+                if (vit->first >= lo && vit->first < hi) {
+                    notify |= final_check(vit->second);
+                    vit = vars_.erase(vit);
+                } else {
+                    ++vit;
+                }
+            }
+            page_free(it->first, it->second);
+            allocs_.erase(it);
         }
-        page_free(it->first, it->second);
-        allocs_.erase(it);
+        if (notify) cv_.notify_all();
     }
 
     std::size_t watch_count()
@@ -295,6 +314,11 @@ private:
         std::memcpy(v.shadow.data(), scratch_.data(), v.size);
         return true;
     }
+
+    /* 감시를 지우기 직전 마지막 검사 (S5-18, 락 보유 상태). 구간 밖이면 검사 스레드의 주기 검사와
+     * 같은 판정(behavior)을 한 번 더 한다. 열린 구간 안에서 지우는 변수는 검사하지 않는다:
+     * 그 구간의 변화는 합법이고, 예측 검사는 mtd_end에서만 한다(지운 변수는 mtd_end가 보지 않음). */
+    bool final_check(Var &v) { return v.window_depth == 0 && detect_outside(v, now_ns()); }
 
     /* 구간 종료: required_event 게이트 → 예측 검사 → 섀도 동기화. (락 보유 상태) */
     bool close_window(Var &v, std::uint64_t ns)

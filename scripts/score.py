@@ -194,8 +194,8 @@ def _parse_inputs(
         _uint(record.get("detect_ns"), f"{where}.detect_ns")
         _required_string(record, "name", where)
         kind = _required_string(record, "kind", where)
-        if kind not in ("behavior", "prediction"):
-            raise ScoreError(f"{where}.kind: expected 'behavior' or 'prediction'")
+        if kind not in ("behavior", "prediction", "baseline"):
+            raise ScoreError(f"{where}.kind: expected 'behavior', 'prediction', or 'baseline'")
         parsed_alerts.append(record)
     return parsed_labels, parsed_alerts, allocations
 
@@ -313,6 +313,7 @@ def score(
     window_ms: int = 200,
     legal_scopes: int | None = None,
     elapsed_seconds: float | None = None,
+    include_baseline: bool = False,
 ) -> dict[str, Any]:
     if window_ms <= 0:
         raise ScoreError("window_ms must be positive")
@@ -324,6 +325,8 @@ def score(
         "behavior_only": "behavior",
         "prediction_only": "prediction",
     }
+    if include_baseline or any(item["kind"] == "baseline" for item in parsed_alerts):
+        strategies["baseline_only"] = "baseline"
     comparison = {
         name: _metrics(parsed_labels, _events(parsed_alerts, strategy, window_ns),
                        window_ns, legal_scopes, elapsed_seconds)
@@ -343,8 +346,16 @@ def score(
             "tp": metrics["tp"],
             "fn": metrics["fn"],
             "stale": metrics["stale"],
+            "hidden_labels": metrics["hidden_labels"],
+            "hidden_tp": metrics["hidden_tp"],
             "latency_ns": metrics["latency_ns"],
         }
+    by_kind = {
+        "behavior": comparison["behavior_only"],
+        "prediction": comparison["prediction_only"],
+    }
+    if "baseline_only" in comparison:
+        by_kind["baseline"] = comparison["baseline_only"]
     return {
         "window_ms": window_ms,
         "counts": {key: comparison["OR"][key] for key in
@@ -352,10 +363,7 @@ def score(
         "rates": {key: comparison["OR"][key] for key in
                   ("detection_rate", "false_positive_rate", "false_positives_per_10min")},
         "latency_ns": comparison["OR"]["latency_ns"],
-        "by_kind": {
-            "behavior": comparison["behavior_only"],
-            "prediction": comparison["prediction_only"],
-        },
+        "by_kind": by_kind,
         "by_scenario": by_scenario,
         "fusion_comparison": comparison,
     }
@@ -391,6 +399,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--stats", type=Path, help="game stats JSON for mtd_end_count and elapsed_sec")
     parser.add_argument("--meta", type=Path, help="experiment meta JSON for duration_sec")
     parser.add_argument("--window-ms", type=int, default=200)
+    parser.add_argument("--baseline", action="store_true",
+                        help="include the context-free baseline strategy even with no alerts")
     parser.add_argument("--output", type=Path, help="score JSON path (default: labels directory/score.json)")
     args = parser.parse_args(argv)
     try:
@@ -410,6 +420,7 @@ def main(argv: list[str] | None = None) -> int:
             args.window_ms,
             legal_scopes,
             float(elapsed) if elapsed is not None else None,
+            args.baseline,
         )
         output = args.output or args.labels.parent / "score.json"
         try:

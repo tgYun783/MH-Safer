@@ -1,0 +1,51 @@
+{
+ "experiment": "tamper-I",
+ "seed": 2,
+ "difficulty": "hard",
+ "speed_ms": 50,
+ "duration_sec": 600,
+ "scope_hold_ms": 20,
+ "scenarios": [
+  "I-timer",
+  "I-mines_remaining",
+  "I-cell_state",
+  "I-cells_opened"
+ ],
+ "count_per_scenario": 25,
+ "command": "./build/game/minesweeper --bot --difficulty hard --seed 2 --speed-ms 50 --duration-sec 600 --addr-log results/2026-12-01_tamper-I_2/addr.jsonl --alert-log results/2026-12-01_tamper-I_2/alerts.jsonl --stats results/2026-12-01_tamper-I_2/stats.json --scope-hold-ms 20 --scope-file results/2026-12-01_tamper-I_2/scope.json",
+ "injector_commands": [
+  "./build/injector/mtd_injector --pid 270 --addr-log results/2026-12-01_tamper-I_2/addr.jsonl --labels results/2026-12-01_tamper-I_2/labels_I-timer.jsonl --scenario I-timer --count 25 --interval-ms 5669 --jitter-ms 200 --duration-sec 150 --seed 2 --stats results/2026-12-01_tamper-I_2/injector_I-timer.json --scope-file results/2026-12-01_tamper-I_2/scope.json",
+  "./build/injector/mtd_injector --pid 270 --addr-log results/2026-12-01_tamper-I_2/addr.jsonl --labels results/2026-12-01_tamper-I_2/labels_I-mines_remaining.jsonl --scenario I-mines_remaining --count 25 --interval-ms 5669 --jitter-ms 200 --duration-sec 150 --seed 2 --stats results/2026-12-01_tamper-I_2/injector_I-mines_remaining.json --scope-file results/2026-12-01_tamper-I_2/scope.json",
+  "./build/injector/mtd_injector --pid 270 --addr-log results/2026-12-01_tamper-I_2/addr.jsonl --labels results/2026-12-01_tamper-I_2/labels_I-cell_state.jsonl --scenario I-cell_state --count 25 --interval-ms 5669 --jitter-ms 200 --duration-sec 150 --seed 2 --stats results/2026-12-01_tamper-I_2/injector_I-cell_state.json --scope-file results/2026-12-01_tamper-I_2/scope.json",
+  "./build/injector/mtd_injector --pid 270 --addr-log results/2026-12-01_tamper-I_2/addr.jsonl --labels results/2026-12-01_tamper-I_2/labels_I-cells_opened.jsonl --scenario I-cells_opened --count 25 --interval-ms 5669 --jitter-ms 200 --duration-sec 150 --seed 2 --stats results/2026-12-01_tamper-I_2/injector_I-cells_opened.json --scope-file results/2026-12-01_tamper-I_2/scope.json"
+ ],
+ "exit_code": 0,
+ "injector_exit_codes": {
+  "I-timer": 0,
+  "I-mines_remaining": 0,
+  "I-cell_state": 0,
+  "I-cells_opened": 0
+ },
+ "commit": "65bfb3dad5b8f3e5de5c2741676603bf50433f9f",
+ "dirty": false,
+ "build": "Release",
+ "rules": "game/rules.json",
+ "period_ms": 50,
+ "enable_mprotect": 0,
+ "window_ms": 200,
+ "concurrent_runs": 1,
+ "start_utc": "2026-12-01T13:47:31Z",
+ "end_utc": "2026-12-01T13:57:31Z",
+ "container": {
+  "image": "mh-safer-dev",
+  "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0",
+  "nproc": 8
+ },
+ "host": {
+  "os": "Darwin 25.5.0 arm64",
+  "cpu": "Apple M2",
+  "cores": "8",
+  "virtualization": "Docker Desktop (macOS)",
+  "docker": "29.8.0"
+ }
+}

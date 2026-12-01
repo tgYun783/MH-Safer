@@ -103,7 +103,7 @@ ID 번호는 담당 출신을 따른다: 0x = PM, 1x = 우진에게서 넘겨받
 | 11-30 | S5-12 `mtd_check` 판단 지점 검사 | #51 | 병합 | `test_limits` "hold 1ms + 사이에 `mtd_check`" 20/20(3회 반복 모두). `test_behavior` 단위 테스트 4개(안 바뀜 → `MTD_OK`, 구간 밖 변화 → `MTD_CHANGED`·alert 1·ack, 구간 안 → 검사 안 함, 미등록·초기화 전·해제 뒤 → `MTD_ERR`). 전체 14/14 |
 | 11-30 | S5-13 자원 측정 | #52 | 병합 | `bench_resource`·`bench/run_resource.sh`, 감시 변수 1·10·100·1000 × 3회 + 실제 게임 3회. 10개 기준 CPU +0.16%p, RSS +208KB → 목표 달성(PM 결정 8). 1000개 CPU +0.78%p, RSS +372KB, 갱신 p99 156µs. `bench/README.md`. 첫 실행은 게임 RSS를 `wait4` `ru_maxrss`로 잰 탓에 파이썬 메모리가 섞여 버리고 다시 돌렸다 |
 | 12-01 | S5-11 인수인계 정리 | #53 | 병합 | `libmtd/AGENTS.md`(읽는 순서·락과 스레드·알려진 한계 7개·자주 나는 문제·열린 이슈), `injector/AGENTS.md`(담당 PM, 읽는 순서·보고 지표·한계). 감시 엔진 열린 이슈 0건. PM 결정 9 |
-| 12-01 | S5-19 구간 안 변조 시나리오 I | #55 | 리뷰 대기 | 짧은 확인(시드 1 × 60초, 칸당 5건): `I-timer`·`I-mines_remaining`·`I-cell_state` prediction 5/5, `I-cells_opened` 0/5(규칙 `non_decreasing`이 +100을 통과시킴), behavior 0건, FP 0 / `mtd_end` 947. 본 실행은 병합 뒤 |
+| 12-01 | S5-19 구간 안 변조 시나리오 I | #55 | 리뷰 대기 | 짧은 확인(시드 1 × 60초, 칸당 5건): `I-timer`·`I-mines_remaining`·`I-cell_state` prediction 5/5, `I-cells_opened` 0/5(규칙 `non_decreasing`이 +100을 통과시킴), behavior 0건, FP 0 / `mtd_end` 947. 본 실행은 병합 뒤. **본 실행(12-01, 시드 1~5 × 10분)**: `I-timer` 121/121, `I-mines_remaining` 125/125, `I-cell_state` 121/125, `I-cells_opened` 0/125 — 모두 prediction, behavior 0, FP 0 / `mtd_end` 46,903. `docs/results/2026-12-01_tamper-I.md`, 원본 `results/2026-12-01_tamper-I_{1..5}/` → 전유정 S5-23 |
 
 ## 11-30 전유정 전달 사항 (1차 채점 뒤)
 1차 채점(`docs/results/2026-11-30_tamper.md`)으로 전유정 항목은 **모두 지금 시작할 수 있다**.

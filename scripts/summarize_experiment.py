@@ -102,7 +102,13 @@ def main(dirs: list[str]) -> int:
             a["hidden_tp"] += c["hidden_tp"]
             a["behavior_tp"] += sj["by_kind"]["behavior"]["tp"] + sj["by_kind"]["behavior"]["hidden_tp"]
             a["prediction_tp"] += sj["by_kind"]["prediction"]["tp"] + sj["by_kind"]["prediction"]["hidden_tp"]
-            a["raw"].extend(sj["latency_ns"]["raw"])
+            raw = sj["latency_ns"].get("raw")
+            if raw is None:
+                a["raw_missing"] = True
+            elif not isinstance(raw, list):
+                raise ValueError(f"{sc}: latency_ns.raw must be an array")
+            else:
+                a["raw"].extend(raw)
     if not order:
         return 0
 
@@ -114,12 +120,14 @@ def main(dirs: list[str]) -> int:
         valid = a["tp"] + a["fn"] + a["hidden"]
         rate = a["tp"] / (a["tp"] + a["fn"]) if a["tp"] + a["fn"] else None
         hid = f"{a['hidden_tp']}/{a['hidden']}" if a["hidden"] else "—"
-        med = _percentile(a["raw"], 0.5)
+        latency_available = not a.get("raw_missing", False)
+        med = _percentile(a["raw"], 0.5) if latency_available else None
+        p95 = _percentile(a["raw"], 0.95) if latency_available else None
+        maximum = max(a["raw"]) if latency_available and a["raw"] else None
         note = f" (채점 파일 없음 {a['missing']})" if a["missing"] else ""
         print(f"| `{sc}`{note} | {valid} | {a['stale']} | {a['tp']} | {a['fn']} | {_pct(rate)} | {hid} "
               f"| {a['behavior_tp']} / {a['prediction_tp']} | {_ms(med)} "
-              f"| {_ms(_percentile(a['raw'], 0.95))} "
-              f"| {_ms(max(a['raw']) if a['raw'] else None)} |")
+              f"| {_ms(p95)} | {_ms(maximum)} |")
     return 0
 
 

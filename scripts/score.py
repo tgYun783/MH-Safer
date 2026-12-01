@@ -343,6 +343,8 @@ def score(
             "tp": metrics["tp"],
             "fn": metrics["fn"],
             "stale": metrics["stale"],
+            "hidden_labels": metrics["hidden_labels"],
+            "hidden_tp": metrics["hidden_tp"],
             "latency_ns": metrics["latency_ns"],
         }
     return {

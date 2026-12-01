@@ -168,6 +168,22 @@ bool run(const Options &opt, std::ostream &labels, Result &res, std::string &err
     std::uint64_t             change_ns = 0;
     std::vector<std::uint8_t> arm_bytes, now_bytes;
 
+    /* I: 구간 표시 읽기 */
+    const bool scope_mode = opt.scenario.type == 'I';
+    if (scope_mode && opt.scope_addr == 0) {
+        err = "I scenarios need --scope-file (game --scope-hold-ms)";
+        close(mem);
+        return false;
+    }
+    auto read_scope = [&](std::uint32_t &tag) {
+        unsigned char b[4];
+        if (pread(mem, b, sizeof b, static_cast<off_t>(opt.scope_addr)) != static_cast<ssize_t>(sizeof b)) return false;
+        tag = static_cast<std::uint32_t>(b[0]) | static_cast<std::uint32_t>(b[1]) << 8 |
+              static_cast<std::uint32_t>(b[2]) << 16 | static_cast<std::uint32_t>(b[3]) << 24;
+        return true;
+    };
+    std::uint64_t scope_wait_since = 0;
+
     while (res.labels < opt.count) {
         res.bad_log_lines += static_cast<unsigned>(tail.poll(tracker));
         std::uint64_t now = monotonic_ns();
@@ -221,12 +237,34 @@ bool run(const Options &opt, std::ostream &labels, Result &res, std::string &err
             armed = false;
         }
 
+        if (scope_mode) {
+            /* 그 변수의 구간이 열려 있는 동안을 기다린다(대상은 멈추지 않음, 읽기는 안전) */
+            std::uint32_t tag = 0;
+            if (scope_wait_since == 0) scope_wait_since = now;
+            if (!read_scope(tag) || tag != opt.scenario.scope_tag) {
+                if (now - scope_wait_since > 5000000000ull) {
+                    ++res.scope_timeouts;
+                    scope_wait_since = 0;
+                }
+                sleep_us(200);
+                continue;
+            }
+        }
+
         /* --- 한 번 시도: 멈춤 → 로그 따라잡기 → 대상 확인 → 읽기 → 쓰기 → 재개 --- */
         if (opt.freeze && !freeze(opt.pid)) {
             thaw(opt.pid);
             ++res.freeze_timeouts;
             sleep_ms(10);
             continue;
+        }
+        if (scope_mode) {
+            std::uint32_t tag = 0;
+            if (!read_scope(tag) || tag != opt.scenario.scope_tag) {  /* 멈추는 사이 구간이 닫힘 */
+                if (opt.freeze) thaw(opt.pid);
+                ++res.scope_misses;
+                continue;
+            }
         }
         res.bad_log_lines += static_cast<unsigned>(tail.poll(tracker));
         const Lifetime *lt = tracker.current();
@@ -255,7 +293,7 @@ bool run(const Options &opt, std::ostream &labels, Result &res, std::string &err
         if (!plan) {
             if (opt.freeze) thaw(opt.pid);
             ++res.skipped;  /* 대상 없음(판 사이·배치 전) 또는 지금은 의미 없는 값 → 곧 다시 */
-            sleep_ms(hidden_mode ? 1 : 10);
+            sleep_ms(hidden_mode || scope_mode ? 1 : 10);
             continue;
         }
         const std::uint64_t addr = base + plan->offset;
@@ -297,6 +335,7 @@ bool run(const Options &opt, std::ostream &labels, Result &res, std::string &err
         checks.push_back({lifetime_id, inject_ns});
         if (opt.verbose)
             std::fprintf(stderr, "[injector] %u %s %s\n", res.labels, opt.scenario.label.c_str(), hex(addr).c_str());
+        scope_wait_since = 0;
         next_at = schedule();
     }
 

@@ -19,6 +19,16 @@
  * | H-cell_state        | 정상 reveal 직후 닫힌 안전 칸 1개 열기               |
  * | H-cells_opened      | 정상 reveal 직후 +1                                  |
  *
+ * | I-timer             | 열린 tick 구간 안에서 0 (현재 ≤ 1이면 건너뜀)          |
+ * | I-mines_remaining   | 열린 flag 구간 안에서 999                             |
+ * | I-cell_state        | 열린 reveal 구간 안에서 열린 칸 1개 닫기               |
+ * | I-cells_opened      | 열린 reveal 구간 안에서 +100                           |
+ *
+ * I(구간 안 변조, S5-19 · sprint-5 PM 결정 10): 게임을 --scope-hold-ms로 실행해 구간을 열어 두고,
+ * 게임의 구간 표시 변수(--scope-file)가 그 변수의 태그(scope_tag)일 때만 멈춤 → 다시 확인 → 쓰기.
+ * 쓰기가 반드시 mtd_begin과 mtd_end 사이에 들어가므로 behavior(주기 검사)는 보지 않고, mtd_end의
+ * 예측·일관성 검사만 잡을 수 있다. hidden=false(이 유형 안에서 탐지율을 잰다).
+ *
  * H(은닉형)는 hidden=true. "직후"는 주입기가 같은 변수를 폴링해 값이 바뀐 것을 본 순간이다
  * (experiment.md §7: timer 변화 폴링, S3-12에서 나머지 변수도 같은 방식으로 결정).
  * T-cell_state·H-cell_state의 칸 위치: §4.1은 "이웃 칸"이지만 주소 로그에 보드 폭이 없어
@@ -40,11 +50,12 @@
 namespace injector {
 
 struct Scenario {
-    char        type = 0;   /* 'T' | 'V' | 'H' */
+    char        type = 0;   /* 'T' | 'V' | 'H' | 'I' */
     std::string var;        /* 변수 이름(주소 로그 fields[].name) */
     std::string label;      /* "T-timer" */
     bool        hidden = false;              /* H면 true */
     bool        needs_mine_field = false;    /* 칸을 열 때 안전 칸을 고르려고 mine_field를 읽는다 */
+    std::uint32_t scope_tag = 0;             /* I: 기다릴 구간 코드(tick 1, flag 2, reveal 3, win-check 4) */
 };
 
 /* "T-timer" → Scenario. 지원하지 않으면 nullopt, err에 이유. */

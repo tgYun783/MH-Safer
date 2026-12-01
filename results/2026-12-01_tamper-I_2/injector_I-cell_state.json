@@ -1,0 +1,14 @@
+{
+  "scenario": "I-cell_state",
+  "labels": 25,
+  "write_errors": 0,
+  "freed_writes": 0,
+  "skipped": 0,
+  "freeze_timeouts": 0,
+  "order_errors": 0,
+  "bad_log_lines": 0,
+  "target_exited": false,
+  "allocs": 30,
+  "scope_timeouts": 0,
+  "scope_misses": 0
+}

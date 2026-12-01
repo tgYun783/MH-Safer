@@ -1,4 +1,4 @@
-add_library(minesweeper_core minesweeper.cpp address_log.cpp game_session.cpp)
+add_library(minesweeper_core minesweeper.cpp address_log.cpp game_session.cpp scope_hold.cpp)
 target_include_directories(minesweeper_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_include_directories(minesweeper_core SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_party)
 

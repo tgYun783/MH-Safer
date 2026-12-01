@@ -4,8 +4,13 @@
 #include "minesweeper.hpp"
 #include "address_log.hpp"
 #include "game_session.hpp"
+#include "scope_hold.hpp"
 
 #include <algorithm>
+#include <atomic>
+#include <thread>
+#include <cstdio>
+#include <fstream>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -492,4 +497,86 @@ TEST_CASE("S3-02: 봇 1,000판 동안 감시 변수는 구간 밖에서 바뀌�
     CHECK(checker.inputs > 1000);
     CHECK(checker.outside_changes == 0);
     CHECK(checker.wrong_scope_changes == 0);
+}
+
+namespace {
+struct HoldProbe {
+    minesweeper::ScopeHold *hold = nullptr;
+    std::vector<std::string> calls;
+    std::vector<std::uint32_t> tag_at_end;  // scope_end가 불릴 때(구간 닫기 직전) 표시값
+};
+}  // namespace
+
+TEST_CASE("S5-19: ScopeHold는 훅을 모두 넘기고, 구간 끝에서 hold 동안 표시를 세운 뒤 닫는다")
+{
+    minesweeper::ScopeHold hold{5};
+    HoldProbe probe;
+    probe.hold = &hold;
+    minesweeper::StateObserver next{};
+    next.user = &probe;
+    next.state_alloc = [](void *u, const minesweeper::GameState *) {
+        static_cast<HoldProbe *>(u)->calls.push_back("alloc");
+    };
+    next.state_free = [](void *u, const minesweeper::GameState *) {
+        static_cast<HoldProbe *>(u)->calls.push_back("free");
+    };
+    next.scope_begin = [](void *u, const char *tag) {
+        static_cast<HoldProbe *>(u)->calls.push_back(std::string("begin:") + tag);
+    };
+    next.scope_end = [](void *u) {
+        auto *p = static_cast<HoldProbe *>(u);
+        p->calls.push_back("end");
+        p->tag_at_end.push_back(p->hold->current_tag());
+    };
+    next.event = [](void *u, const char *name) {
+        static_cast<HoldProbe *>(u)->calls.push_back(std::string("event:") + name);
+    };
+    auto obs = hold.observer(next);
+
+    obs.state_alloc(obs.user, nullptr);
+    obs.event(obs.user, "input");
+    obs.scope_begin(obs.user, "tick");
+    CHECK(hold.current_tag() == 0);  // 게임의 정상 쓰기 동안에는 표시하지 않는다
+    // hold 동안 다른 스레드(주입기 흉내)가 표시를 본다
+    std::atomic<bool> stop{false};
+    std::atomic<std::uint32_t> seen{0};
+    std::thread sampler([&] {
+        while (!stop.load()) {
+            const std::uint32_t t = hold.current_tag();
+            if (t != 0) seen.store(t);
+        }
+    });
+    const auto t0 = std::chrono::steady_clock::now();
+    obs.scope_end(obs.user);
+    CHECK(std::chrono::steady_clock::now() - t0 >= std::chrono::milliseconds(5));
+    stop.store(true);
+    sampler.join();
+    CHECK(seen.load() == 1);  // tick
+    obs.scope_begin(obs.user, "reveal");
+    obs.scope_end(obs.user);
+    obs.state_free(obs.user, nullptr);
+
+    CHECK(probe.calls == std::vector<std::string>{"alloc", "event:input", "begin:tick", "end", "begin:reveal",
+                                                  "end", "free"});
+    CHECK(probe.tag_at_end == std::vector<std::uint32_t>{0, 0});  // 다음 옵저버(mtd_end) 전에 내린다
+    CHECK(hold.current_tag() == 0);
+    CHECK(minesweeper::ScopeHold::tag_code("tick") == 1);
+    CHECK(minesweeper::ScopeHold::tag_code("flag") == 2);
+    CHECK(minesweeper::ScopeHold::tag_code("reveal") == 3);
+    CHECK(minesweeper::ScopeHold::tag_code("win-check") == 4);
+    CHECK(minesweeper::ScopeHold::tag_code("input") == 0);
+}
+
+TEST_CASE("S5-19: scope 파일에 표시 변수 주소와 hold를 쓴다")
+{
+    minesweeper::ScopeHold hold{20};
+    const std::string path = "test_scope_hold.json";
+    hold.write_scope_file(path);
+    std::ifstream in(path);
+    const auto j = nlohmann::json::parse(in);
+    CHECK(j["hold_ms"] == 20);
+    CHECK(j["size"] == 4);
+    CHECK(j["scope_tag_addr"].get<std::string>().rfind("0x", 0) == 0);
+    CHECK(j["codes"]["reveal"] == 3);
+    std::remove(path.c_str());
 }

@@ -21,7 +21,7 @@
 
 `labels` 파일이 이미 있으면 거부한다(원본 데이터 보호). 종료 코드는 쓰기 실패나 해제된 주소 쓰기가 있으면 1.
 
-## 지원 시나리오 (S3-12: `docs/experiment.md` §4.1 표의 "—"가 아닌 14칸 전부)
+## 지원 시나리오 (S3-12: `docs/experiment.md` §4.1 표의 "—"가 아닌 14칸 전부 + S5-19 구간 안 4칸)
 | 시나리오 | 쓰는 값 |
 |---|---|
 | `T-timer` / `T-cells_opened` | +1 |
@@ -36,8 +36,14 @@
 | `H-timer` / `H-cells_opened` | 정상 변경 직후 +1 (`hidden=true`) |
 | `H-mines_remaining` | 정상 변경 직후 ±1 (`hidden=true`) |
 | `H-cell_state` | 정상 변경 직후 닫힌 안전 칸 1개 열기 (`hidden=true`) |
+| `I-timer` | 열린 `tick` 구간 안에서 0 (현재 ≤ 1이면 건너뜀) |
+| `I-mines_remaining` | 열린 `flag` 구간 안에서 999 |
+| `I-cell_state` | 열린 `reveal` 구간 안에서 열린 칸 1개 닫기 |
+| `I-cells_opened` | 열린 `reveal` 구간 안에서 +100 |
 
 **H(은닉형) 동작**: 간격이 지나면 대상 변수를 0.2ms마다 읽어(대상은 멈추지 않음) 값이 바뀌는 순간 = 게임의 정상 변경(`tick`·`flag`·`reveal`) 직후를 잡고, 곧바로 아래 멈춤 → 쓰기를 한다. 5초 동안 변화가 없으면 다시 기다린다(`h_timeouts`). 정상 변경을 본 뒤 쓰기까지의 지연은 `--stats`의 `h_delay_avg_ms`·`h_delay_max_ms`.
+
+**I(구간 안) 동작** (S5-19, `docs/experiment.md` §4.3): 게임을 `--scope-hold-ms N --scope-file scope.json`으로 띄우고 주입기에 `--scope-file scope.json`을 준다. 주입기는 구간 표시 변수를 0.2ms마다 읽다가 그 변수의 태그(tick 1, flag 2, reveal 3)가 보이면 멈춤 → 표시를 다시 확인 → 쓰기 → 재개한다. 다시 확인했을 때 닫혀 있으면 쓰지 않는다(`--stats`의 `scope_misses`). 5초 동안 그 구간이 안 열리면 `scope_timeouts`를 하나 늘리고 계속 기다린다.
 
 **칸 위치**: `cell_state`의 T·H는 §4.1의 "이웃 칸" 대신 무작위 닫힌 안전 칸을 연다(주소 로그에 보드 폭이 없음, 탐지 규칙은 위치와 무관). 보드가 배열 전체(480칸)를 채우는 `hard` 기준이다.
 

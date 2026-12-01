@@ -107,11 +107,45 @@ TEST_CASE("시나리오 파싱: 지원 목록")
     REQUIRE(tc);
     CHECK(tc->needs_mine_field);
     CHECK_FALSE(parse_scenario("V-cell_state", err)->needs_mine_field);
-    CHECK(supported_scenarios().size() == 14);  // experiment.md §4.1 표에서 "—"가 아닌 칸
+    CHECK(supported_scenarios().size() == 18);  // experiment.md §4.1 표에서 "—"가 아닌 14칸 + I 4칸(S5-19)
     CHECK_FALSE(parse_scenario("T-mine_field", err));  // 표의 "—"
     CHECK_FALSE(parse_scenario("H-game_state", err));
     CHECK_FALSE(parse_scenario("bogus", err));
     CHECK_FALSE(err.empty());
+}
+
+TEST_CASE("S5-19: I(구간 안) 시나리오 파싱과 값 계산")
+{
+    std::mt19937 rng(1);
+    std::string err;
+    auto t = parse_scenario("I-timer", err);
+    REQUIRE(t);
+    CHECK(t->type == 'I');
+    CHECK_FALSE(t->hidden);
+    CHECK(t->scope_tag == 1);  // tick
+    CHECK(parse_scenario("I-mines_remaining", err)->scope_tag == 2);  // flag
+    CHECK(parse_scenario("I-cell_state", err)->scope_tag == 3);       // reveal
+    CHECK(parse_scenario("I-cells_opened", err)->scope_tag == 3);
+    CHECK_FALSE(parse_scenario("I-cell_state", err)->needs_mine_field);
+    CHECK_FALSE(parse_scenario("I-game_state", err));
+    CHECK_FALSE(parse_scenario("I-mine_field", err));
+
+    // timer: 0으로. 구간 안에서 게임이 이미 +1 했으므로 현재 ≤ 1이면 구간 시작 값과 같아져 건너뛴다
+    auto p = plan_write(*t, {5, 0, 0, 0}, rng);
+    REQUIRE(p);
+    CHECK(p->to == 0);
+    CHECK_FALSE(plan_write(*t, {1, 0, 0, 0}, rng));
+    CHECK_FALSE(plan_write(*t, {0, 0, 0, 0}, rng));
+    // mines_remaining: 999, cells_opened: +100
+    CHECK(plan_write(*parse_scenario("I-mines_remaining", err), {10, 0, 0, 0}, rng)->to == 999);
+    CHECK(plan_write(*parse_scenario("I-cells_opened", err), {7, 0, 0, 0}, rng)->to == 107);
+    // cell_state: 열린 칸 하나를 닫는다
+    std::vector<std::uint8_t> cells(8, 0);
+    cells[3] = 1;
+    auto c = plan_write(*parse_scenario("I-cell_state", err), cells, rng);
+    REQUIRE(c);
+    CHECK(c->offset == 3);
+    CHECK(c->bytes == std::vector<std::uint8_t>{0});
 }
 
 TEST_CASE("시나리오 값 계산")
@@ -315,6 +349,7 @@ TEST_CASE("S3-12 완료 기준: §4.1 표의 칸마다 라벨이 나오고 H는 
 
     constexpr unsigned kPerScenario = 3;
     for (const auto &name : supported_scenarios()) {
+        if (name[0] == 'I') continue;  // 구간 안(S5-19)은 --scope-hold-ms 게임이 필요 — 아래 테스트
         CAPTURE(name);
         Options opt;
         opt.pid = child;
@@ -355,4 +390,66 @@ TEST_CASE("S3-12 완료 기준: §4.1 표의 칸마다 라벨이 나오고 H는 
     int status = 0;
     waitpid(child, &status, 0);
     CHECK((WIFEXITED(status) || (WIFSIGNALED(status) && WTERMSIG(status) == SIGTERM)));  // 변조로 죽지 않았다
+}
+
+TEST_CASE("S5-19: I 시나리오는 --scope-file 없이 시작하지 않고, 구간을 연 게임에서는 칸마다 라벨이 나온다")
+{
+    const std::string dir = INJECTOR_TEST_TMP;
+    const std::string addr = dir + "/scope_addr.jsonl";
+    const std::string scope = dir + "/scope.json";
+    std::remove(addr.c_str());
+    std::remove(scope.c_str());
+
+    pid_t child = fork();
+    REQUIRE(child >= 0);
+    if (child == 0) {
+        int devnull = open("/dev/null", O_WRONLY);
+        if (devnull >= 0) dup2(devnull, STDOUT_FILENO);
+        execl(INJECTOR_GAME_BIN, INJECTOR_GAME_BIN, "--bot", "--difficulty", "hard", "--seed", "3",
+              "--speed-ms", "50", "--duration-sec", "60", "--addr-log", addr.c_str(), "--scope-hold-ms", "20",
+              "--scope-file", scope.c_str(), static_cast<char *>(nullptr));
+        _exit(127);
+    }
+    for (int i = 0; i < 500 && !(file_exists(addr) && file_exists(scope)); ++i)
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    REQUIRE(file_exists(scope));
+    std::ifstream sin(scope);
+    const auto sj = nlohmann::json::parse(sin);
+    std::uint64_t scope_addr = 0;
+    REQUIRE(parse_hex_addr(sj["scope_tag_addr"].get<std::string>(), scope_addr));
+
+    std::string err;
+    {
+        Options opt;  // 주소 없이는 거부
+        opt.pid = child;
+        opt.addr_log = addr;
+        opt.scenario = *parse_scenario("I-timer", err);
+        std::ostringstream labels;
+        Result r;
+        CHECK_FALSE(run(opt, labels, r, err));
+    }
+    for (const char *name : {"I-timer", "I-mines_remaining", "I-cell_state", "I-cells_opened"}) {
+        CAPTURE(name);
+        Options opt;
+        opt.pid = child;
+        opt.addr_log = addr;
+        opt.scenario = *parse_scenario(name, err);
+        opt.scope_addr = scope_addr;
+        opt.count = 3;
+        opt.interval_ms = 100;
+        opt.jitter_ms = 20;
+        opt.duration_sec = 12;
+        opt.seed = 9;
+        std::ostringstream labels;
+        Result r;
+        REQUIRE_MESSAGE(run(opt, labels, r, err), err);
+        MESSAGE(name << ": labels=" << r.labels << " misses=" << r.scope_misses << " timeouts=" << r.scope_timeouts);
+        CHECK(r.labels == 3);
+        CHECK(r.write_errors == 0);
+        CHECK(r.freed_writes == 0);
+        CHECK(labels.str().find("\"hidden\":false") != std::string::npos);
+    }
+    kill(child, SIGTERM);
+    int status = 0;
+    waitpid(child, &status, 0);
 }

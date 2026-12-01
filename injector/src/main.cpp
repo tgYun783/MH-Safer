@@ -2,10 +2,13 @@
  *
  *   mtd_injector --pid PID --addr-log addr.jsonl --labels labels.jsonl --scenario T-timer
  *                [--count 100] [--interval-ms 500] [--jitter-ms 200] [--duration-sec 0]
- *                [--seed 1] [--no-freeze] [--stats FILE] [--verbose]
+ *                [--seed 1] [--no-freeze] [--stats FILE] [--verbose] [--scope-file FILE]
+ *
+ * --scope-file: I(구간 안) 시나리오에 필요. 게임 --scope-hold-ms --scope-file이 쓴 JSON(scope_tag_addr).
  *
  * labels 파일이 이미 있고 비어 있지 않으면 거부한다(원본 실험 데이터는 덮어쓰지 않음).
  */
+#include "address_tracker.hpp"
 #include "injector.hpp"
 
 #include <nlohmann/json.hpp>
@@ -23,9 +26,9 @@ namespace {
 void usage(const char *prog)
 {
     std::fprintf(stderr,
-                 "usage: %s --pid PID --addr-log FILE --labels FILE --scenario <T|V>-<var>\n"
+                 "usage: %s --pid PID --addr-log FILE --labels FILE --scenario <T|V|H|I>-<var>\n"
                  "          [--count N=100] [--interval-ms N=500] [--jitter-ms N=200] [--duration-sec N=0]\n"
-                 "          [--seed N=1] [--no-freeze] [--stats FILE] [--verbose]\n",
+                 "          [--seed N=1] [--no-freeze] [--stats FILE] [--verbose] [--scope-file FILE]\n",
                  prog);
 }
 
@@ -40,7 +43,7 @@ bool nonempty_file(const std::string &p)
 int main(int argc, char **argv)
 {
     injector::Options opt;
-    std::string labels_path, stats_path, scenario;
+    std::string labels_path, stats_path, scenario, scope_path;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -73,6 +76,7 @@ int main(int argc, char **argv)
         else if (a == "--duration-sec") opt.duration_sec = static_cast<unsigned>(number());
         else if (a == "--seed") opt.seed = static_cast<std::uint32_t>(number());
         else if (a == "--stats") stats_path = value();
+        else if (a == "--scope-file") scope_path = value();
         else if (a == "--no-freeze") opt.freeze = false;
         else if (a == "--verbose") opt.verbose = true;
         else if (a == "--help" || a == "-h") {
@@ -95,6 +99,16 @@ int main(int argc, char **argv)
         return 2;
     }
     opt.scenario = *sc;
+    if (opt.scenario.type == 'I') {
+        std::ifstream in(scope_path);
+        nlohmann::json sj = in ? nlohmann::json::parse(in, nullptr, /*allow_exceptions=*/false) : nlohmann::json();
+        if (scope_path.empty() || sj.is_discarded() || !sj.is_object() || !sj.contains("scope_tag_addr") ||
+            !sj["scope_tag_addr"].is_string() ||
+            !injector::parse_hex_addr(sj["scope_tag_addr"].get<std::string>(), opt.scope_addr)) {
+            std::fprintf(stderr, "I scenarios need a valid --scope-file (game --scope-hold-ms --scope-file)\n");
+            return 2;
+        }
+    }
     if (nonempty_file(labels_path)) {
         std::fprintf(stderr, "refusing to overwrite existing labels: %s\n", labels_path.c_str());
         return 2;
@@ -120,6 +134,8 @@ int main(int argc, char **argv)
     if (opt.scenario.hidden)
         std::fprintf(stderr, "[injector] hidden: delay avg=%.3fms max=%.3fms timeouts=%u\n", h_avg_ms,
                      r.h_delay_max_ns / 1e6, r.h_timeouts);
+    if (opt.scenario.type == 'I')
+        std::fprintf(stderr, "[injector] in-scope: timeouts=%u misses=%u\n", r.scope_timeouts, r.scope_misses);
     if (!stats_path.empty()) {
         nlohmann::ordered_json j;
         j["scenario"] = opt.scenario.label;
@@ -136,6 +152,10 @@ int main(int argc, char **argv)
             j["h_delay_avg_ms"] = h_avg_ms;
             j["h_delay_max_ms"] = r.h_delay_max_ns / 1e6;
             j["h_timeouts"] = r.h_timeouts;
+        }
+        if (opt.scenario.type == 'I') {  /* 구간 표시를 기다린 결과 */
+            j["scope_timeouts"] = r.scope_timeouts;
+            j["scope_misses"] = r.scope_misses;
         }
         std::ofstream out(stats_path);
         out << j.dump(2) << '\n';

@@ -3,6 +3,7 @@
 #include "baseline_monitor.hpp"
 #include "game_session.hpp"
 #include "mtd_glue.hpp"
+#include "scope_hold.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -37,6 +38,8 @@ struct Options {
     std::string alert_log_path;
     std::string baseline_log_path;
     std::string stats_path;
+    std::uint32_t scope_hold_ms = 0;  // experiment only (S5-19): keep scopes open N ms
+    std::string scope_file_path;      // marker address for the injector (with --scope-hold-ms)
 };
 
 struct RunStats {
@@ -63,6 +66,7 @@ void print_help(const char *program)
                  " [--speed-ms N] [--duration-sec N] [--addr-log FILE]\n"
                  "       [--rules FILE] [--no-mtd] [--alert-log FILE]\n"
                  "       [--baseline-log FILE] [--stats FILE]\n"
+                 "       [--scope-hold-ms N --scope-file FILE]  (experiment: keep scopes open N ms)\n"
                  "Interactive keys: w/a/s/d move, o open, f flag, n new game, q quit.\n"
                  "Bot runs without a screen; duration-sec=0 means run until stopped.\n"
                  "libmtd monitoring is on by default (--rules, default "
@@ -93,7 +97,8 @@ Options parse_options(int argc, char **argv)
             argument == "--speed-ms" || argument == "--duration-sec" ||
             argument == "--addr-log" || argument == "--rules" ||
             argument == "--alert-log" || argument == "--baseline-log" ||
-            argument == "--stats") {
+            argument == "--stats" || argument == "--scope-hold-ms" ||
+            argument == "--scope-file") {
             if (i + 1 >= argc) {
                 throw std::invalid_argument("missing value for " + argument);
             }
@@ -108,6 +113,10 @@ Options parse_options(int argc, char **argv)
                 options.baseline_log_path = value;
             } else if (argument == "--stats") {
                 options.stats_path = value;
+            } else if (argument == "--scope-hold-ms") {
+                options.scope_hold_ms = parse_uint(value, argument.c_str());
+            } else if (argument == "--scope-file") {
+                options.scope_file_path = value;
             } else if (argument == "--difficulty") {
                 if (!minesweeper::parse_difficulty(value.c_str(), options.difficulty)) {
                     throw std::invalid_argument("difficulty must be easy, medium, or hard");
@@ -125,6 +134,12 @@ Options parse_options(int argc, char **argv)
     }
     if (!options.use_mtd && !options.alert_log_path.empty()) {
         throw std::invalid_argument("--alert-log requires libmtd (remove --no-mtd)");
+    }
+    if (options.scope_hold_ms != 0 && (!options.bot || options.scope_file_path.empty())) {
+        throw std::invalid_argument("--scope-hold-ms needs --bot and --scope-file");
+    }
+    if (options.scope_hold_ms == 0 && !options.scope_file_path.empty()) {
+        throw std::invalid_argument("--scope-file needs --scope-hold-ms");
     }
     return options;
 }
@@ -407,6 +422,13 @@ int main(int argc, char **argv)
             baseline = std::make_unique<minesweeper::BaselineMonitor>(
                 options.baseline_log_path);
             observer = baseline->observer(observer);
+        }
+        // Outermost (S5-19): the hold must run before every inner scope_end (mtd_end).
+        std::unique_ptr<minesweeper::ScopeHold> scope_hold;
+        if (options.scope_hold_ms != 0) {
+            scope_hold = std::make_unique<minesweeper::ScopeHold>(options.scope_hold_ms);
+            observer = scope_hold->observer(observer);
+            scope_hold->write_scope_file(options.scope_file_path);
         }
         RunStats stats;
         const int result = options.bot ? run_bot(options, observer, stats)

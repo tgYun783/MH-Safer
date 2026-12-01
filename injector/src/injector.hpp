@@ -36,6 +36,7 @@ struct Options {
     std::uint32_t seed = 1;
     bool          freeze = true;       /* 쓰기 동안 SIGSTOP/SIGCONT */
     bool          verbose = false;
+    std::uint64_t scope_addr = 0;      /* I: 게임 구간 표시 변수 주소(--scope-file) */
 };
 
 struct Result {
@@ -52,6 +53,9 @@ struct Result {
     unsigned      h_timeouts = 0;      /* 5초 동안 정상 변경이 없어 다시 기다린 횟수 */
     std::uint64_t h_delay_sum_ns = 0;
     std::uint64_t h_delay_max_ns = 0;
+    /* I(구간 안): 구간 표시를 기다린 결과 */
+    unsigned      scope_timeouts = 0;  /* 5초 동안 그 태그의 구간이 안 열려 다시 기다린 횟수 */
+    unsigned      scope_misses = 0;    /* 멈춘 뒤 다시 보니 구간이 닫혀 있어 쓰지 않은 횟수 */
 };
 
 /* 한 시나리오를 count건(또는 duration/대상 종료까지) 주입한다. labels에 JSONL(§3).

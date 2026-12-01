@@ -82,6 +82,7 @@ const std::vector<std::string> &supported_scenarios()
         "T-timer", "T-mines_remaining", "T-cell_state", "T-cells_opened",
         "V-timer", "V-mines_remaining", "V-mine_field", "V-cell_state", "V-cells_opened", "V-game_state",
         "H-timer", "H-mines_remaining", "H-cell_state", "H-cells_opened",
+        "I-timer", "I-mines_remaining", "I-cell_state", "I-cells_opened",
     };
     return k;
 }
@@ -95,7 +96,12 @@ std::optional<Scenario> parse_scenario(const std::string &s, std::string &err)
             sc.var = s.substr(2);
             sc.label = s;
             sc.hidden = sc.type == 'H';
-            sc.needs_mine_field = sc.var == "cell_state" && sc.type != 'V';
+            sc.needs_mine_field = sc.var == "cell_state" && (sc.type == 'T' || sc.type == 'H');
+            if (sc.type == 'I') {  /* 게임 구간 코드(game/scope_hold.hpp) */
+                if (sc.var == "timer") sc.scope_tag = 1;
+                else if (sc.var == "mines_remaining") sc.scope_tag = 2;
+                else sc.scope_tag = 3;  /* cell_state, cells_opened: reveal */
+            }
             return sc;
         }
     }
@@ -124,6 +130,14 @@ std::optional<Plan> plan_write(const Scenario &sc, const std::vector<std::uint8_
             return scalar_set(cur, 1);
         }
         if (sc.var == "mine_field" || sc.var == "cell_state") return clear_one(cur, rng);
+    } else if (sc.type == 'I') {
+        if (sc.var == "timer") {
+            if (cur.empty() || load(cur) <= 1) return std::nullopt;  /* 구간 시작 값(≤ 0)과 같아지면 변화가 없다 */
+            return scalar_set(cur, 0);
+        }
+        if (sc.var == "mines_remaining") return scalar_set(cur, 999);
+        if (sc.var == "cells_opened") return scalar_add(cur, 100);
+        if (sc.var == "cell_state") return clear_one(cur, rng);
     }
     return std::nullopt;
 }

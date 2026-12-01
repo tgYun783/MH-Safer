@@ -7,6 +7,7 @@
 #   scripts/run-experiment.sh T               # 타이밍 위반형 (§4), 유형 하나 = 실행 하나 (§4.2)
 #   scripts/run-experiment.sh V
 #   scripts/run-experiment.sh H
+#   scripts/run-experiment.sh I               # 구간 안 변조(S5-19, sprint-5 PM 결정 10): 게임을 --scope-hold-ms로 실행
 #   BASELINE=1 scripts/run-experiment.sh normal # 단순 기준선 기록 포함(S5-25)
 #   SEEDS="1" DURATION=60 COUNT=5 scripts/run-experiment.sh T      # 짧은 확인
 #   SCENARIOS="T-timer" scripts/run-experiment.sh T                 # 시나리오 지정
@@ -21,7 +22,8 @@
 #     alert까지 FP로 세므로 쓰지 않는다
 # 요약 표: python3 -I scripts/summarize_experiment.py results/<날짜>_<실험>_*
 #
-# 결과 폴더: results/<날짜>_<실험>_<시드>/ (실험 = normal | tamper-T | tamper-V | tamper-H).
+# 결과 폴더: results/<날짜>_<실험>_<시드>/ (실험 = normal | tamper-T | tamper-V | tamper-H | tamper-I).
+# I: 게임이 구간을 SCOPE_HOLD_MS(기본 20)ms 열어 두고 구간 표시 주소를 scope.json에 쓴다. 주입기는 그 구간 안에서만 쓴다.
 # BASELINE=1이면 baseline_alerts.jsonl·baseline_score.json도 기록한다.
 # 원본(addr·alerts·labels_*)은 고치지 않는다. 같은 날 다시 돌리면 폴더 이름 뒤에 -2, -3...을 붙인다.
 set -euo pipefail
@@ -33,7 +35,8 @@ case "$TYPE" in
   T) EXP=tamper-T; DEFAULT_SCENARIOS="T-timer T-mines_remaining T-cell_state T-cells_opened" ;;
   V) EXP=tamper-V; DEFAULT_SCENARIOS="V-timer V-mines_remaining V-mine_field V-cell_state V-cells_opened V-game_state" ;;
   H) EXP=tamper-H; DEFAULT_SCENARIOS="H-timer H-mines_remaining H-cell_state H-cells_opened" ;;
-  *) echo "usage: $0 normal|T|V|H   (env: SEEDS DURATION SPEED_MS DIFFICULTY COUNT SCENARIOS)" >&2; exit 2 ;;
+  I) EXP=tamper-I; DEFAULT_SCENARIOS="I-timer I-mines_remaining I-cell_state I-cells_opened" ;;
+  *) echo "usage: $0 normal|T|V|H|I   (env: SEEDS DURATION SPEED_MS DIFFICULTY COUNT SCENARIOS SCOPE_HOLD_MS)" >&2; exit 2 ;;
 esac
 
 SEEDS=${SEEDS:-"1 2 3 4 5"}
@@ -43,6 +46,7 @@ DIFFICULTY=${DIFFICULTY:-hard}
 COUNT=${COUNT:-25}
 BASELINE=${BASELINE:-0}
 JITTER_MS=200
+if [[ "$TYPE" == I ]]; then SCOPE_HOLD_MS=${SCOPE_HOLD_MS:-20}; else SCOPE_HOLD_MS=0; fi
 SCENARIOS=${SCENARIOS:-$DEFAULT_SCENARIOS}
 RESULTS=${RESULTS:-results}
 DATE=$(date +%Y-%m-%d)
@@ -83,9 +87,9 @@ for seed in $SEEDS; do
 done
 
 if [[ "$TYPE" == normal ]]; then CONCURRENT=$(echo $SEEDS | wc -w | tr -d ' '); else CONCURRENT=1; fi
-echo "exp=$EXP seeds=[$SEEDS] duration=${DURATION}s speed_ms=$SPEED_MS scenarios=[$SCENARIOS] count=$COUNT concurrent=$CONCURRENT commit=${COMMIT:0:7} dirty=$DIRTY"
+echo "exp=$EXP seeds=[$SEEDS] duration=${DURATION}s speed_ms=$SPEED_MS scope_hold_ms=$SCOPE_HOLD_MS scenarios=[$SCENARIOS] count=$COUNT concurrent=$CONCURRENT commit=${COMMIT:0:7} dirty=$DIRTY"
 
-export EXP SEEDS DURATION SPEED_MS DIFFICULTY COUNT BASELINE JITTER_MS SCENARIOS COMMIT DIRTY CONCURRENT \
+export EXP SEEDS DURATION SPEED_MS DIFFICULTY COUNT BASELINE JITTER_MS SCENARIOS SCOPE_HOLD_MS COMMIT DIRTY CONCURRENT \
        HOST_OS HOST_CPU HOST_CORES HOST_VIRT DOCKER_VERSION
 export DIRS_STR="${DIRS[*]}"
 
@@ -102,6 +106,11 @@ run_one() {  # $1 seed, $2 dir
   start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   local gcmd="./build/game/minesweeper --bot --difficulty $DIFFICULTY --seed $s --speed-ms $SPEED_MS --duration-sec $DURATION --addr-log $d/addr.jsonl --alert-log $d/alerts.jsonl --stats $d/stats.json"
   if [[ "$BASELINE" == "1" ]]; then gcmd+=" --baseline-log $d/baseline_alerts.jsonl"; fi
+  local iscope=""
+  if (( SCOPE_HOLD_MS > 0 )); then
+    gcmd="$gcmd --scope-hold-ms $SCOPE_HOLD_MS --scope-file $d/scope.json"
+    iscope=" --scope-file $d/scope.json"
+  fi
   echo "$gcmd" > "$d/command.txt"
   $gcmd > "$d/stdout.txt" 2> "$d/stderr.txt" &
   local gpid=$!
@@ -112,8 +121,9 @@ run_one() {  # $1 seed, $2 dir
     (( interval < 500 )) && interval=500
     # 주소 로그에 첫 state_alloc이 나올 때까지 기다린다
     for _ in $(seq 1 100); do grep -q state_alloc "$d/addr.jsonl" 2>/dev/null && break; sleep 0.05; done
+    if (( SCOPE_HOLD_MS > 0 )); then for _ in $(seq 1 100); do [[ -s "$d/scope.json" ]] && break; sleep 0.05; done; fi
     for sc in "${scen[@]}"; do
-      local icmd="./build/injector/mtd_injector --pid $gpid --addr-log $d/addr.jsonl --labels $d/labels_$sc.jsonl --scenario $sc --count $COUNT --interval-ms $interval --jitter-ms $JITTER_MS --duration-sec $slot --seed $s --stats $d/injector_$sc.json"
+      local icmd="./build/injector/mtd_injector --pid $gpid --addr-log $d/addr.jsonl --labels $d/labels_$sc.jsonl --scenario $sc --count $COUNT --interval-ms $interval --jitter-ms $JITTER_MS --duration-sec $slot --seed $s --stats $d/injector_$sc.json$iscope"
       echo "$icmd" >> "$d/command.txt"
       if $icmd >> "$d/injector_stdout.txt" 2>> "$d/injector_stderr.txt"; then icodes+=("\"$sc\":0"); else icodes+=("\"$sc\":$?"); fi
       [[ -f "$d/labels_$sc.jsonl" ]] || : > "$d/labels_$sc.jsonl"
@@ -133,6 +143,7 @@ e = os.environ
 cmds = open(sys.argv[1]).read().splitlines()
 meta = {"experiment": e["EXP"], "seed": int(e["SEED"]), "difficulty": e["DIFFICULTY"],
         "speed_ms": int(e["SPEED_MS"]), "duration_sec": int(e["DURATION"]),
+        "scope_hold_ms": int(e["SCOPE_HOLD_MS"]),
         "scenarios": e["SCENARIOS"].split(), "count_per_scenario": int(e["COUNT"]),
         "command": cmds[0], "injector_commands": cmds[1:],
         "exit_code": int(e["GCODE"]), "injector_exit_codes": json.loads(e["INJ_CODES"]),
@@ -172,7 +183,7 @@ exit $fail
 '
 
 scripts/dev.sh env EXP="$EXP" SEEDS="$SEEDS" DURATION="$DURATION" SPEED_MS="$SPEED_MS" DIFFICULTY="$DIFFICULTY" \
-  COUNT="$COUNT" BASELINE="$BASELINE" JITTER_MS="$JITTER_MS" SCENARIOS="$SCENARIOS" COMMIT="$COMMIT" DIRTY="$DIRTY" \
+  COUNT="$COUNT" BASELINE="$BASELINE" JITTER_MS="$JITTER_MS" SCENARIOS="$SCENARIOS" SCOPE_HOLD_MS="$SCOPE_HOLD_MS" COMMIT="$COMMIT" DIRTY="$DIRTY" \
   CONCURRENT="$CONCURRENT" HOST_OS="$HOST_OS" HOST_CPU="$HOST_CPU" HOST_CORES="$HOST_CORES" \
   HOST_VIRT="$HOST_VIRT" DOCKER_VERSION="$DOCKER_VERSION" DIRS_STR="${DIRS[*]}" bash -lc "$INNER"
 

@@ -10,6 +10,7 @@ libmtd의 첫 사용처이자 실험 대상 프로그램. 시드 기반 터미�
 - `minesweeper.hpp/.cpp` — 게임 규칙과 `GameState`(감시 대상 변수가 모인 구조체)
 - `main.cpp` — 대화형·봇 실행, 명령줄 옵션(`--rules`·`--no-mtd`·`--alert-log`·`--stats` 포함)
 - `mtd_glue.hpp/.cpp` — libmtd 연결(`MtdMonitor`, S3-02). `StateObserver` 훅 → `mtd_watch`/`mtd_unwatch`/`mtd_begin`/`mtd_end`/`mtd_event`, alert JSONL
+- `baseline_monitor.hpp/.cpp` — S5-25의 문맥·규칙 없는 50ms 값 변경 기준선과 JSONL
 - `rules.json` — 이 게임의 변수 규칙(libmtd 규칙 파일). 형식은 `docs/rules-format.md`
 - `tests/` — doctest
 

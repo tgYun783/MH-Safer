@@ -1,5 +1,6 @@
 #include "minesweeper.hpp"
 #include "address_log.hpp"
+#include "baseline_monitor.hpp"
 #include "game_session.hpp"
 #include "mtd_glue.hpp"
 
@@ -34,6 +35,7 @@ struct Options {
     bool use_mtd = true;
     std::string rules_path = MTD_GAME_RULES_DEFAULT;
     std::string alert_log_path;
+    std::string baseline_log_path;
     std::string stats_path;
 };
 
@@ -59,12 +61,14 @@ void print_help(const char *program)
     std::cout << "Usage: " << program
               << " [--bot] [--difficulty easy|medium|hard] [--seed N]"
                  " [--speed-ms N] [--duration-sec N] [--addr-log FILE]\n"
-                 "       [--rules FILE] [--no-mtd] [--alert-log FILE] [--stats FILE]\n"
+                 "       [--rules FILE] [--no-mtd] [--alert-log FILE]\n"
+                 "       [--baseline-log FILE] [--stats FILE]\n"
                  "Interactive keys: w/a/s/d move, o open, f flag, n new game, q quit.\n"
                  "Bot runs without a screen; duration-sec=0 means run until stopped.\n"
                  "libmtd monitoring is on by default (--rules, default "
               << MTD_GAME_RULES_DEFAULT << ").\n"
-                 "--alert-log writes alerts as JSONL; --stats writes a JSON run summary\n"
+                 "--alert-log writes libmtd alerts as JSONL; --baseline-log enables\n"
+                 "a 50ms context-free value-change baseline; --stats writes a run summary\n"
                  "(games, alerts, mtd_end count for the false-positive rate).\n";
 }
 
@@ -88,7 +92,8 @@ Options parse_options(int argc, char **argv)
         if (argument == "--difficulty" || argument == "--seed" ||
             argument == "--speed-ms" || argument == "--duration-sec" ||
             argument == "--addr-log" || argument == "--rules" ||
-            argument == "--alert-log" || argument == "--stats") {
+            argument == "--alert-log" || argument == "--baseline-log" ||
+            argument == "--stats") {
             if (i + 1 >= argc) {
                 throw std::invalid_argument("missing value for " + argument);
             }
@@ -99,6 +104,8 @@ Options parse_options(int argc, char **argv)
                 options.rules_path = value;
             } else if (argument == "--alert-log") {
                 options.alert_log_path = value;
+            } else if (argument == "--baseline-log") {
+                options.baseline_log_path = value;
             } else if (argument == "--stats") {
                 options.stats_path = value;
             } else if (argument == "--difficulty") {
@@ -339,7 +346,8 @@ int run_interactive(const Options &options, minesweeper::StateObserver observer)
 }
 
 void write_stats(const Options &options, const RunStats &stats,
-                 const minesweeper::MtdMonitor *monitor)
+                 const minesweeper::MtdMonitor *monitor,
+                 const minesweeper::BaselineMonitor *baseline)
 {
     std::ofstream out(options.stats_path);
     if (!out) {
@@ -359,6 +367,9 @@ void write_stats(const Options &options, const RunStats &stats,
     if (monitor != nullptr) {
         out << ",\"alerts\":" << monitor->alerts() << ",\"mtd_end_count\":" << monitor->scopes()
             << ",\"watch_errors\":" << monitor->watch_errors();
+    }
+    if (baseline != nullptr) {
+        out << ",\"baseline_alerts\":" << baseline->alerts();
     }
     out << "}\n";
     if (!out) {
@@ -391,16 +402,28 @@ int main(int argc, char **argv)
             observer = monitor->observer(observer);
             g_monitor = monitor.get();
         }
+        std::unique_ptr<minesweeper::BaselineMonitor> baseline;
+        if (!options.baseline_log_path.empty()) {
+            baseline = std::make_unique<minesweeper::BaselineMonitor>(
+                options.baseline_log_path);
+            observer = baseline->observer(observer);
+        }
         RunStats stats;
         const int result = options.bot ? run_bot(options, observer, stats)
                                        : run_interactive(options, observer);
         // run_* owned every Game, so all states are unwatched by now.
         g_monitor = nullptr;
+        if (baseline != nullptr) {
+            baseline->stop();
+        }
         if (monitor != nullptr) {
             monitor->stop();  // mtd_shutdown: delivers pending alerts, closes the alert log
         }
         if (!options.stats_path.empty()) {
-            write_stats(options, stats, monitor.get());
+            write_stats(options, stats, monitor.get(), baseline.get());
+        }
+        if (baseline != nullptr && baseline->log_failed()) {
+            throw std::runtime_error("failed to write baseline log");
         }
         if (monitor != nullptr && monitor->alert_log_failed()) {
             throw std::runtime_error("failed to write alert log");

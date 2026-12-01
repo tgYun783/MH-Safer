@@ -6,8 +6,12 @@ target_include_directories(minesweeper_core SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/t
 add_library(minesweeper_mtd mtd_glue.cpp)
 target_link_libraries(minesweeper_mtd PUBLIC minesweeper_core mtd)
 
+find_package(Threads REQUIRED)
+add_library(minesweeper_baseline baseline_monitor.cpp)
+target_link_libraries(minesweeper_baseline PUBLIC minesweeper_core Threads::Threads)
+
 add_executable(minesweeper main.cpp)
-target_link_libraries(minesweeper PRIVATE minesweeper_mtd)
+target_link_libraries(minesweeper PRIVATE minesweeper_mtd minesweeper_baseline)
 target_compile_definitions(minesweeper PRIVATE
   MTD_GAME_RULES_DEFAULT="${CMAKE_CURRENT_SOURCE_DIR}/rules.json")
 
@@ -25,3 +29,10 @@ target_compile_definitions(test_game_mtd PRIVATE
   MTD_GAME_RULES="${CMAKE_CURRENT_SOURCE_DIR}/rules.json"
   MTD_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME game_mtd COMMAND test_game_mtd)
+
+add_executable(test_game_baseline tests/test_baseline_monitor.cpp)
+target_link_libraries(test_game_baseline PRIVATE minesweeper_baseline)
+target_include_directories(test_game_baseline SYSTEM PRIVATE ${CMAKE_SOURCE_DIR}/third_party/doctest)
+target_compile_definitions(test_game_baseline PRIVATE
+  MTD_TEST_TMP="${CMAKE_CURRENT_BINARY_DIR}")
+add_test(NAME game_baseline COMMAND test_game_baseline)

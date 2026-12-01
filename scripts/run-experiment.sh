@@ -7,6 +7,7 @@
 #   scripts/run-experiment.sh T               # 타이밍 위반형 (§4), 유형 하나 = 실행 하나 (§4.2)
 #   scripts/run-experiment.sh V
 #   scripts/run-experiment.sh H
+#   BASELINE=1 scripts/run-experiment.sh normal # 단순 기준선 기록 포함(S5-25)
 #   SEEDS="1" DURATION=60 COUNT=5 scripts/run-experiment.sh T      # 짧은 확인
 #   SCENARIOS="T-timer" scripts/run-experiment.sh T                 # 시나리오 지정
 #
@@ -21,6 +22,7 @@
 # 요약 표: python3 -I scripts/summarize_experiment.py results/<날짜>_<실험>_*
 #
 # 결과 폴더: results/<날짜>_<실험>_<시드>/ (실험 = normal | tamper-T | tamper-V | tamper-H).
+# BASELINE=1이면 baseline_alerts.jsonl·baseline_score.json도 기록한다.
 # 원본(addr·alerts·labels_*)은 고치지 않는다. 같은 날 다시 돌리면 폴더 이름 뒤에 -2, -3...을 붙인다.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -39,10 +41,13 @@ DURATION=${DURATION:-600}
 SPEED_MS=${SPEED_MS:-50}
 DIFFICULTY=${DIFFICULTY:-hard}
 COUNT=${COUNT:-25}
+BASELINE=${BASELINE:-0}
 JITTER_MS=200
 SCENARIOS=${SCENARIOS:-$DEFAULT_SCENARIOS}
 RESULTS=${RESULTS:-results}
 DATE=$(date +%Y-%m-%d)
+
+[[ "$BASELINE" == 0 || "$BASELINE" == 1 ]] || { echo "BASELINE must be 0 or 1" >&2; exit 2; }
 
 if [[ "$TYPE" != normal ]]; then
   for s in $SCENARIOS; do
@@ -80,7 +85,7 @@ done
 if [[ "$TYPE" == normal ]]; then CONCURRENT=$(echo $SEEDS | wc -w | tr -d ' '); else CONCURRENT=1; fi
 echo "exp=$EXP seeds=[$SEEDS] duration=${DURATION}s speed_ms=$SPEED_MS scenarios=[$SCENARIOS] count=$COUNT concurrent=$CONCURRENT commit=${COMMIT:0:7} dirty=$DIRTY"
 
-export EXP SEEDS DURATION SPEED_MS DIFFICULTY COUNT JITTER_MS SCENARIOS COMMIT DIRTY CONCURRENT \
+export EXP SEEDS DURATION SPEED_MS DIFFICULTY COUNT BASELINE JITTER_MS SCENARIOS COMMIT DIRTY CONCURRENT \
        HOST_OS HOST_CPU HOST_CORES HOST_VIRT DOCKER_VERSION
 export DIRS_STR="${DIRS[*]}"
 
@@ -96,6 +101,7 @@ run_one() {  # $1 seed, $2 dir
   local start
   start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   local gcmd="./build/game/minesweeper --bot --difficulty $DIFFICULTY --seed $s --speed-ms $SPEED_MS --duration-sec $DURATION --addr-log $d/addr.jsonl --alert-log $d/alerts.jsonl --stats $d/stats.json"
+  if [[ "$BASELINE" == "1" ]]; then gcmd+=" --baseline-log $d/baseline_alerts.jsonl"; fi
   echo "$gcmd" > "$d/command.txt"
   $gcmd > "$d/stdout.txt" 2> "$d/stderr.txt" &
   local gpid=$!
@@ -133,6 +139,7 @@ meta = {"experiment": e["EXP"], "seed": int(e["SEED"]), "difficulty": e["DIFFICU
         "commit": e["COMMIT"], "dirty": e["DIRTY"] == "true", "build": "Release",
         "rules": "game/rules.json", "period_ms": 50, "enable_mprotect": 0, "window_ms": 200,
         "concurrent_runs": int(e["CONCURRENT"]), "start_utc": e["START"], "end_utc": e["END"],
+        "baseline_enabled": e["BASELINE"] == "1",
         "container": {"image": "mh-safer-dev", "compiler": e["GXX"], "nproc": int(e["CNPROC"])},
         "host": {"os": e["HOST_OS"], "cpu": e["HOST_CPU"], "cores": e["HOST_CORES"],
                  "virtualization": e["HOST_VIRT"], "docker": e["DOCKER_VERSION"]}}
@@ -145,6 +152,11 @@ PY
   for sc in "${scen[@]}"; do
     python3 -I scripts/score.py --labels "$d/labels_$sc.jsonl" $sargs --output "$d/score_$sc.json" >> "$d/score_stdout.txt"
   done
+  if [[ "$BASELINE" == "1" ]]; then
+    python3 -I scripts/score.py --baseline --labels "$d/labels.jsonl" --alerts "$d/baseline_alerts.jsonl" \
+      --addr-log "$d/addr.jsonl" --stats "$d/stats.json" --meta "$d/meta.json" \
+      --output "$d/baseline_score.json" > "$d/baseline_score_stdout.txt"
+  fi
   echo "$d game_exit=$gcode injector={$inj_codes} labels=$(wc -l < "$d/labels.jsonl" | tr -d " ")"
 }
 
@@ -160,8 +172,9 @@ exit $fail
 '
 
 scripts/dev.sh env EXP="$EXP" SEEDS="$SEEDS" DURATION="$DURATION" SPEED_MS="$SPEED_MS" DIFFICULTY="$DIFFICULTY" \
-  COUNT="$COUNT" JITTER_MS="$JITTER_MS" SCENARIOS="$SCENARIOS" COMMIT="$COMMIT" DIRTY="$DIRTY" \
+  COUNT="$COUNT" BASELINE="$BASELINE" JITTER_MS="$JITTER_MS" SCENARIOS="$SCENARIOS" COMMIT="$COMMIT" DIRTY="$DIRTY" \
   CONCURRENT="$CONCURRENT" HOST_OS="$HOST_OS" HOST_CPU="$HOST_CPU" HOST_CORES="$HOST_CORES" \
   HOST_VIRT="$HOST_VIRT" DOCKER_VERSION="$DOCKER_VERSION" DIRS_STR="${DIRS[*]}" bash -lc "$INNER"
 
 python3 -I scripts/summarize_experiment.py "${DIRS[@]}"
+if [[ "$BASELINE" == "1" ]]; then python3 -I scripts/summarize_baseline.py "${DIRS[@]}"; fi

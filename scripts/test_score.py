@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 from score import main, score
+from summarize_baseline import main as summarize_baseline
 from summarize_experiment import main as summarize_experiment
 
 
@@ -155,6 +156,19 @@ class ScoreTests(unittest.TestCase):
         self.assertEqual(result["counts"]["stale"], 1)
         self.assertEqual(result["counts"]["hidden_tp"], 1)
 
+    def test_baseline_alerts_are_scored_without_misclassifying_libmtd_kinds(self):
+        result = score(
+            [label(300)],
+            [alert(450, kind="baseline")],
+            addresses(),
+            window_ms=1,
+        )
+        self.assertEqual(result["counts"]["tp"], 1)
+        self.assertEqual(result["counts"]["fp"], 0)
+        self.assertEqual(result["fusion_comparison"]["OR"]["tp"], 1)
+        self.assertEqual(result["fusion_comparison"]["behavior_only"]["tp"], 0)
+        self.assertEqual(result["fusion_comparison"]["baseline_only"]["tp"], 1)
+
     def test_scenario_breakdown_keeps_raw_tp_latencies_for_mixed_input(self):
         labels = [
             label(1_000_000_000, "timer"),
@@ -226,6 +240,36 @@ class ScoreTests(unittest.TestCase):
 
             self.assertEqual(result, 0)
             self.assertIn("| `T-timer` | 1 | 0 | 1 | 0 | 100.0% | — | 1 / 0 | — | — | — |", stdout.getvalue())
+
+    def test_summarize_baseline_compares_detection_and_false_positive_rates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "meta.json").write_text(
+                json.dumps({"experiment": "tamper-T"}), encoding="utf-8"
+            )
+            (root / "stats.json").write_text(
+                json.dumps({"mtd_end_count": 20}), encoding="utf-8"
+            )
+            (root / "baseline_score.json").write_text(json.dumps({
+                "counts": {
+                    "tp": 2, "fn": 0, "fp": 2,
+                    "hidden_labels": 1, "hidden_tp": 1,
+                },
+            }), encoding="utf-8")
+            (root / "score.json").write_text(json.dumps({
+                "counts": {
+                    "tp": 1, "fn": 1, "fp": 0,
+                    "hidden_labels": 1, "hidden_tp": 0,
+                },
+            }), encoding="utf-8")
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                result = summarize_baseline([str(root)])
+
+            self.assertEqual(result, 0)
+            self.assertIn("| tamper-T | 1 | 100.00% | 50.00% | 1/1 vs 0/1 | 10.00% | 0.00% |",
+                          stdout.getvalue())
 
     def test_consistency_alert_matches_forged_win_label(self):
         # 일관성 alert name = when.variable(game_state)이라 V-game_state 라벨과 묶인다 (interface.md §7)

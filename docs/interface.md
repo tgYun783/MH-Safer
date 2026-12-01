@@ -44,9 +44,11 @@
 |---|---|
 | `detect_ns` | 탐지 시각 (CLOCK_MONOTONIC) |
 | `name` | 감시 변수 이름 |
-| `kind` | `"behavior"`(타이밍) \| `"prediction"`(값) |
+| `kind` | libmtd: `"behavior"`(타이밍) \| `"prediction"`(값). S5-25 기준선 로그는 `"baseline"` |
 | `rule` | 위반한 규칙/태그 id, 없으면 `null` |
 | `expected` / `actual` | 섀도/실제값. 비스칼라면 `null` |
+
+`baseline`은 libmtd가 내는 alert가 아니다. S5-25 비교기가 50ms마다 감시 값의 변경을 기록할 때만 사용한다.
 
 ## 3. 정답 라벨 형식 (주입기 T2 출력)
 

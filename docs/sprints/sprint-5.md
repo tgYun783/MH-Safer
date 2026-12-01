@@ -107,7 +107,7 @@ ID 번호는 담당 출신을 따른다: 0x = PM, 1x = 우진에게서 넘겨받
 | 12-01 | S5-11 인수인계 정리 | #53 | 병합 | `libmtd/AGENTS.md`(읽는 순서·락과 스레드·알려진 한계 7개·자주 나는 문제·열린 이슈), `injector/AGENTS.md`(담당 PM, 읽는 순서·보고 지표·한계). 감시 엔진 열린 이슈 0건. PM 결정 9 |
 | 12-01 | S5-19 구간 안 변조 시나리오 I | #55 | 병합 | 관리자 병합(사후 리뷰 S5-10). 짧은 확인(시드 1 × 60초, 칸당 5건): `I-timer`·`I-mines_remaining`·`I-cell_state` prediction 5/5, `I-cells_opened` 0/5(규칙 `non_decreasing`이 +100을 통과시킴), behavior 0건, FP 0 / `mtd_end` 947. **본 실행(12-01, 시드 1~5 × 10분)**: `I-timer` 121/121, `I-mines_remaining` 125/125, `I-cell_state` 121/125, `I-cells_opened` 0/125 — 모두 prediction, behavior 0, FP 0 / `mtd_end` 46,903. `docs/results/2026-12-01_tamper-I.md`, 원본 `results/2026-12-01_tamper-I_{1..5}/` → 전유정 S5-23 |
 | 12-01 | S5-25 기준선 수집·채점 경로 | #54 | 병합 | 12-02 관리자 병합(`3f3e35d`). PM이 main 충돌 정리(`game/main.cpp`·`run-experiment.sh`, 구간 유지 옵저버가 맨 바깥), 전체 15/15, 짧은 확인(I·`BASELINE=1` 정상) 정상. CI 통합 테스트는 Ubuntu 미러 접속 실패로 한 번 떨어졌고 재실행에서 통과. 측정 데이터는 PM 결정 11 재채점에서 수집
-| 12-02 | S5-02 재채점(`BASELINE=1`) | — | 실행 중 | PM 결정 11. 정상 + T·V·H, `main` `3f3e35d` |
+| 12-02 | S5-02 재채점(`BASELINE=1`) | #56 | 완료 | PM 결정 11, `main` `3f3e35d`. T 500/500, V 750/750(`V-game_state` 55.2% → 100% → S5-18 기준 충족), H 499/499, FP 0 / `mtd_end` 202,701, 정상 libmtd alert 0, 칸별 p95 최대 51.0ms. 기준선: T 98.2%, V 90.7%, 은닉형 431/499, 10분당 FP 약 23,000. `docs/results/2026-12-02_tamper-rescore.md` → S5-24·S5-25(전유정) |
 
 ## 11-30 전유정 전달 사항 (1차 채점 뒤)
 1차 채점(`docs/results/2026-11-30_tamper.md`)으로 전유정 항목은 **모두 지금 시작할 수 있다**.

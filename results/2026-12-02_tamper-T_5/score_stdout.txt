@@ -1,0 +1,30 @@
+strategy           TP   FN   FP  stale  detection
+OR                 100    0    0      0    100.00%
+AND                  0  100    0      0      0.00%
+behavior_only      100    0    0      0    100.00%
+prediction_only      0  100    0      0      0.00%
+score: results/2026-12-02_tamper-T_5/score.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0   75      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0   75      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-T_5/score_T-timer.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0   75      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0   75      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-T_5/score_T-mines_remaining.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0   75      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0   75      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-T_5/score_T-cell_state.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0   75      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0   75      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-T_5/score_T-cells_opened.json

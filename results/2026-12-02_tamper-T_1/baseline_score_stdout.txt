@@ -1,0 +1,7 @@
+strategy           TP   FN   FP  stale  detection
+OR                  97    3  23706      0     97.00%
+AND                  0  100    0      0      0.00%
+behavior_only        0  100    0      0      0.00%
+prediction_only      0  100    0      0      0.00%
+baseline_only       97    3  23706      0     97.00%
+score: results/2026-12-02_tamper-T_1/baseline_score.json

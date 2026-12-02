@@ -1,0 +1,42 @@
+strategy           TP   FN   FP  stale  detection
+OR                 150    0    0      0    100.00%
+AND                  0  150    0      0      0.00%
+behavior_only      150    0    0      0    100.00%
+prediction_only      0  150    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0  125      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0  125      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score_V-timer.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0  125      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0  125      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score_V-mines_remaining.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0  125      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0  125      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score_V-mine_field.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0  125      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0  125      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score_V-cell_state.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0  125      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0  125      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score_V-cells_opened.json
+strategy           TP   FN   FP  stale  detection
+OR                  25    0  125      0    100.00%
+AND                  0   25    0      0      0.00%
+behavior_only       25    0  125      0    100.00%
+prediction_only      0   25    0      0      0.00%
+score: results/2026-12-02_tamper-V_5/score_V-game_state.json

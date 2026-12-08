@@ -7,6 +7,9 @@
 | `bench_resource` | 감시 변수 수별 CPU·RSS·대상 지연 (S5-13) | 아래 "자원 측정" |
 | `bench_array_compare` | 배열 바이트 비교 오버헤드 (S2-14) | `docs/poc/array-compare.md` |
 
+**그래프**: `bench/resource-graphs.svg`
+**재생성**: `python3 scripts/plot_resource.py results/2026-11-30_resource/resource.csv bench/resource-graphs.svg`
+
 ## 자원 측정 (S5-13, 2026-11-30)
 
 **목표** (`docs/plan.md` §1): 감시 변수 10개 기준 CPU +10% 이하, 메모리 +20MB 이하. 판정 기준은 `docs/sprints/sprint-5.md` PM 결정 8.

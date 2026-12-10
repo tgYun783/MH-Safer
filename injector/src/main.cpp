@@ -99,6 +99,10 @@ int main(int argc, char **argv)
         return 2;
     }
     opt.scenario = *sc;
+    if (opt.scenario.type == 'I' && !opt.freeze) {
+        std::fprintf(stderr, "I scenarios require freeze: --no-freeze would let the scope close before the write\n");
+        return 2;
+    }
     if (opt.scenario.type == 'I') {
         std::ifstream in(scope_path);
         nlohmann::json sj = in ? nlohmann::json::parse(in, nullptr, /*allow_exceptions=*/false) : nlohmann::json();

@@ -11,9 +11,12 @@
  *   cpu_pct     프로세스 CPU 시간(getrusage RUSAGE_SELF, user+sys) / 벽시계 × 100 (코어 1개 = 100%)
  *   rss_kb      구간 끝 VmRSS (/proc/self/status), hwm_kb = VmHWM
  *   tick_us     갱신 1회(begin~end 포함) 걸린 시간 p50·p99·max (= 대상 지연: libmtd가 게임 루프에 더하는 시간)
- *   alerts      구간 동안 받은 alert 수(정상 갱신만 하므로 0이어야 함)
+ *   alerts      구간 시작부터 mtd_shutdown까지 받은 alert 수(정상 갱신만 하므로 0이어야 함).
+ *               mtd_unwatch(해제 직전 검사)가 낸 alert는 검사 스레드가 늦게 전달할 수 있어,
+ *               mtd_shutdown(남은 큐 전달) 뒤에 센다(S6-05, #52 사후 리뷰).
  *
  * 실행: bench_resource --vars N --mtd 0|1 [--seconds 10] [--tick-ms 10] [--period-ms 50] [--warmup 1]
+ *       [--tamper-last 1]  검증용: 측정 뒤 해제 직전에 v0을 구간 밖에서 바꾼다 → alerts = 1이어야 한다
  * 출력: CSV 한 줄 (--header로 머리줄만 출력). 수집은 bench/run_resource.sh.
  */
 #include "mtd.h"
@@ -89,6 +92,7 @@ void usage()
 {
     std::fprintf(stderr,
                  "usage: bench_resource --vars N --mtd 0|1 [--seconds S] [--tick-ms M] [--period-ms T] [--warmup W]\n"
+                 "                      [--tamper-last 0|1]\n"
                  "       bench_resource --header\n");
 }
 
@@ -96,7 +100,7 @@ void usage()
 
 int main(int argc, char **argv)
 {
-    long vars = -1, use_mtd = -1, seconds = 10, tick_ms = 10, period_ms = 50, warmup = 1;
+    long vars = -1, use_mtd = -1, seconds = 10, tick_ms = 10, period_ms = 50, warmup = 1, tamper_last = 0;
     for (int i = 1; i < argc; ++i) {
         std::string a = argv[i];
         if (a == "--header") {
@@ -105,16 +109,22 @@ int main(int argc, char **argv)
             return 0;
         }
         if (i + 1 >= argc) { usage(); return 2; }
-        long v = std::strtol(argv[++i], nullptr, 10);
+        const char *text = argv[++i];
+        char *end = nullptr;
+        long v = std::strtol(text, &end, 10);
+        if (end == text || *end != '\0') { usage(); return 2; }  /* 숫자가 아닌 값 거부 */
         if (a == "--vars") vars = v;
         else if (a == "--mtd") use_mtd = v;
         else if (a == "--seconds") seconds = v;
         else if (a == "--tick-ms") tick_ms = v;
         else if (a == "--period-ms") period_ms = v;
         else if (a == "--warmup") warmup = v;
+        else if (a == "--tamper-last") tamper_last = v;
         else { usage(); return 2; }
     }
-    if (vars < 0 || (use_mtd != 0 && use_mtd != 1) || seconds <= 0 || tick_ms <= 0 || period_ms <= 0) {
+    /* warmup < 0이면 uint64_t로 바뀌어 워밍업이 끝나지 않는다(S6-05, #52 사후 리뷰) */
+    if (vars < 0 || (use_mtd != 0 && use_mtd != 1) || seconds <= 0 || tick_ms <= 0 || period_ms <= 0 ||
+        warmup < 0 || (tamper_last != 0 && tamper_last != 1) || (tamper_last && (!use_mtd || vars < 1))) {
         usage();
         return 2;
     }
@@ -170,11 +180,14 @@ int main(int argc, char **argv)
     std::uint64_t c1 = cpu_ns(), w1 = mono_ns();
     long rss = status_kb("VmRSS"), hwm = status_kb("VmHWM");
     if (use_mtd) {
-        // 남은 alert 전달을 기다리지 않는다: 정상 갱신만 하므로 0이어야 한다
+        if (tamper_last) {  /* 검증용: 구간 밖 쓰기 → 해제 직전 검사(또는 주기 검사)가 alert 1건 */
+            volatile std::uint32_t *p = &data[0];
+            *p = *p + 1000;
+        }
         for (long i = 0; i < vars; ++i) mtd_unwatch(&data[static_cast<std::size_t>(i)]);
+        mtd_shutdown();  /* 남은 alert 큐를 전달한 뒤 돌아온다 */
     }
     unsigned long alerts = g_alerts.load() - alerts0;
-    if (use_mtd) mtd_shutdown();
 
     std::sort(lat.begin(), lat.end());
     double cpu_pct = 100.0 * static_cast<double>(c1 - c0) / static_cast<double>(w1 - w0);

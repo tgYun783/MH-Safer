@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1320" height="420" viewBox="0 0 1320 420">
+<rect width="1320" height="420" fill="white"/>
+<text x="225" y="34" text-anchor="middle" font-size="16" font-weight="bold">CPU 사용량</text>
+<text x="25" y="210" text-anchor="middle" transform="rotate(-90 25 210)" font-size="12">CPU (%)</text>
+<line x1="80" y1="55.0" x2="415" y2="55.0" stroke="#ddd" stroke-width="1"/>
+<text x="72" y="59.0" text-anchor="end" font-size="11">1.4</text>
+<line x1="80" y1="115.0" x2="415" y2="115.0" stroke="#ddd" stroke-width="1"/>
+<text x="72" y="119.0" text-anchor="end" font-size="11">1.1</text>
+<line x1="80" y1="175.0" x2="415" y2="175.0" stroke="#ddd" stroke-width="1"/>
+<text x="72" y="179.0" text-anchor="end" font-size="11">0.84</text>
+<line x1="80" y1="235.0" x2="415" y2="235.0" stroke="#ddd" stroke-width="1"/>
+<text x="72" y="239.0" text-anchor="end" font-size="11">0.56</text>
+<line x1="80" y1="295.0" x2="415" y2="295.0" stroke="#ddd" stroke-width="1"/>
+<text x="72" y="299.0" text-anchor="end" font-size="11">0.28</text>
+<line x1="80" y1="355.0" x2="415" y2="355.0" stroke="#ddd" stroke-width="1"/>
+<text x="72" y="359.0" text-anchor="end" font-size="11">0</text>
+<line x1="80.0" y1="55" x2="80.0" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="80.0" y="390" text-anchor="middle" font-size="11">1</text>
+<line x1="191.7" y1="55" x2="191.7" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="191.7" y="390" text-anchor="middle" font-size="11">10</text>
+<line x1="303.3" y1="55" x2="303.3" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="303.3" y="390" text-anchor="middle" font-size="11">100</text>
+<line x1="415.0" y1="55" x2="415.0" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="415.0" y="390" text-anchor="middle" font-size="11">1000</text>
+<polyline points="80.0,279.9 191.7,283.5 303.3,281.1 415.0,279.0" fill="none" stroke="#777" stroke-width="2.5"/>
+<circle cx="80.0" cy="279.9" r="3.5" fill="#777"/>
+<circle cx="191.7" cy="283.5" r="3.5" fill="#777"/>
+<circle cx="303.3" cy="281.1" r="3.5" fill="#777"/>
+<circle cx="415.0" cy="279.0" r="3.5" fill="#777"/>
+<line x1="335" y1="20" x2="353" y2="20" stroke="#777" stroke-width="2.5"/>
+<text x="359" y="24" font-size="11">libmtd 끔</text>
+<polyline points="80.0,252.9 191.7,249.9 303.3,244.8 415.0,110.9" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="80.0" cy="252.9" r="3.5" fill="#2563eb"/>
+<circle cx="191.7" cy="249.9" r="3.5" fill="#2563eb"/>
+<circle cx="303.3" cy="244.8" r="3.5" fill="#2563eb"/>
+<circle cx="415.0" cy="110.9" r="3.5" fill="#2563eb"/>
+<line x1="260" y1="20" x2="278" y2="20" stroke="#2563eb" stroke-width="2.5"/>
+<text x="284" y="24" font-size="11">libmtd 켬</text>
+<text x="225" y="407" text-anchor="middle" font-size="12">감시 변수 수</text>
+<text x="655" y="34" text-anchor="middle" font-size="16" font-weight="bold">RSS</text>
+<text x="455" y="210" text-anchor="middle" transform="rotate(-90 455 210)" font-size="12">RSS (MiB)</text>
+<line x1="510" y1="55.0" x2="845" y2="55.0" stroke="#ddd" stroke-width="1"/>
+<text x="502" y="59.0" text-anchor="end" font-size="11">4</text>
+<line x1="510" y1="115.0" x2="845" y2="115.0" stroke="#ddd" stroke-width="1"/>
+<text x="502" y="119.0" text-anchor="end" font-size="11">3.2</text>
+<line x1="510" y1="175.0" x2="845" y2="175.0" stroke="#ddd" stroke-width="1"/>
+<text x="502" y="179.0" text-anchor="end" font-size="11">2.4</text>
+<line x1="510" y1="235.0" x2="845" y2="235.0" stroke="#ddd" stroke-width="1"/>
+<text x="502" y="239.0" text-anchor="end" font-size="11">1.6</text>
+<line x1="510" y1="295.0" x2="845" y2="295.0" stroke="#ddd" stroke-width="1"/>
+<text x="502" y="299.0" text-anchor="end" font-size="11">0.8</text>
+<line x1="510" y1="355.0" x2="845" y2="355.0" stroke="#ddd" stroke-width="1"/>
+<text x="502" y="359.0" text-anchor="end" font-size="11">0</text>
+<line x1="510.0" y1="55" x2="510.0" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="510.0" y="390" text-anchor="middle" font-size="11">1</text>
+<line x1="621.7" y1="55" x2="621.7" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="621.7" y="390" text-anchor="middle" font-size="11">10</text>
+<line x1="733.3" y1="55" x2="733.3" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="733.3" y="390" text-anchor="middle" font-size="11">100</text>
+<line x1="845.0" y1="55" x2="845.0" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="845.0" y="390" text-anchor="middle" font-size="11">1000</text>
+<polyline points="510.0,129.4 621.7,129.6 733.3,128.9 845.0,129.0" fill="none" stroke="#777" stroke-width="2.5"/>
+<circle cx="510.0" cy="129.4" r="3.5" fill="#777"/>
+<circle cx="621.7" cy="129.6" r="3.5" fill="#777"/>
+<circle cx="733.3" cy="128.9" r="3.5" fill="#777"/>
+<circle cx="845.0" cy="129.0" r="3.5" fill="#777"/>
+<line x1="765" y1="20" x2="783" y2="20" stroke="#777" stroke-width="2.5"/>
+<text x="789" y="24" font-size="11">libmtd 끔</text>
+<polyline points="510.0,115.0 621.7,114.4 733.3,113.4 845.0,101.8" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="510.0" cy="115.0" r="3.5" fill="#2563eb"/>
+<circle cx="621.7" cy="114.4" r="3.5" fill="#2563eb"/>
+<circle cx="733.3" cy="113.4" r="3.5" fill="#2563eb"/>
+<circle cx="845.0" cy="101.8" r="3.5" fill="#2563eb"/>
+<line x1="690" y1="20" x2="708" y2="20" stroke="#2563eb" stroke-width="2.5"/>
+<text x="714" y="24" font-size="11">libmtd 켬</text>
+<text x="655" y="407" text-anchor="middle" font-size="12">감시 변수 수</text>
+<text x="1085" y="34" text-anchor="middle" font-size="16" font-weight="bold">갱신 지연 p50</text>
+<text x="885" y="210" text-anchor="middle" transform="rotate(-90 885 210)" font-size="12">지연 (µs)</text>
+<line x1="940" y1="55.0" x2="1275" y2="55.0" stroke="#ddd" stroke-width="1"/>
+<text x="932" y="59.0" text-anchor="end" font-size="11">70</text>
+<line x1="940" y1="115.0" x2="1275" y2="115.0" stroke="#ddd" stroke-width="1"/>
+<text x="932" y="119.0" text-anchor="end" font-size="11">56</text>
+<line x1="940" y1="175.0" x2="1275" y2="175.0" stroke="#ddd" stroke-width="1"/>
+<text x="932" y="179.0" text-anchor="end" font-size="11">42</text>
+<line x1="940" y1="235.0" x2="1275" y2="235.0" stroke="#ddd" stroke-width="1"/>
+<text x="932" y="239.0" text-anchor="end" font-size="11">28</text>
+<line x1="940" y1="295.0" x2="1275" y2="295.0" stroke="#ddd" stroke-width="1"/>
+<text x="932" y="299.0" text-anchor="end" font-size="11">14</text>
+<line x1="940" y1="355.0" x2="1275" y2="355.0" stroke="#ddd" stroke-width="1"/>
+<text x="932" y="359.0" text-anchor="end" font-size="11">0</text>
+<line x1="940.0" y1="55" x2="940.0" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="940.0" y="390" text-anchor="middle" font-size="11">1</text>
+<line x1="1051.7" y1="55" x2="1051.7" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="1051.7" y="390" text-anchor="middle" font-size="11">10</text>
+<line x1="1163.3" y1="55" x2="1163.3" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="1163.3" y="390" text-anchor="middle" font-size="11">100</text>
+<line x1="1275.0" y1="55" x2="1275.0" y2="355" stroke="#eee" stroke-width="1"/>
+<text x="1275.0" y="390" text-anchor="middle" font-size="11">1000</text>
+<polyline points="940.0,353.4 1051.7,353.0 1163.3,352.1 1275.0,346.1" fill="none" stroke="#777" stroke-width="2.5"/>
+<circle cx="940.0" cy="353.4" r="3.5" fill="#777"/>
+<circle cx="1051.7" cy="353.0" r="3.5" fill="#777"/>
+<circle cx="1163.3" cy="352.1" r="3.5" fill="#777"/>
+<circle cx="1275.0" cy="346.1" r="3.5" fill="#777"/>
+<line x1="1195" y1="20" x2="1213" y2="20" stroke="#777" stroke-width="2.5"/>
+<text x="1219" y="24" font-size="11">libmtd 끔</text>
+<polyline points="940.0,340.8 1051.7,338.0 1163.3,316.5 1275.0,96.5" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+<circle cx="940.0" cy="340.8" r="3.5" fill="#2563eb"/>
+<circle cx="1051.7" cy="338.0" r="3.5" fill="#2563eb"/>
+<circle cx="1163.3" cy="316.5" r="3.5" fill="#2563eb"/>
+<circle cx="1275.0" cy="96.5" r="3.5" fill="#2563eb"/>
+<line x1="1120" y1="20" x2="1138" y2="20" stroke="#2563eb" stroke-width="2.5"/>
+<text x="1144" y="24" font-size="11">libmtd 켬</text>
+<text x="1085" y="407" text-anchor="middle" font-size="12">감시 변수 수</text>
+</svg>

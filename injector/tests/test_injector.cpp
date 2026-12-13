@@ -428,6 +428,19 @@ TEST_CASE("S5-19: I 시나리오는 --scope-file 없이 시작하지 않고, 구
         Result r;
         CHECK_FALSE(run(opt, labels, r, err));
     }
+    {
+        Options opt;  // S6-05: 멈춤 없이는 거부(구간이 닫힌 뒤 쓸 수 있음)
+        opt.pid = child;
+        opt.addr_log = addr;
+        opt.scenario = *parse_scenario("I-timer", err);
+        opt.scope_addr = scope_addr;
+        opt.freeze = false;
+        std::ostringstream labels;
+        Result r;
+        CHECK_FALSE(run(opt, labels, r, err));
+        CHECK(err.find("freeze") != std::string::npos);
+        CHECK(labels.str().empty());
+    }
     for (const char *name : {"I-timer", "I-mines_remaining", "I-cell_state", "I-cells_opened"}) {
         CAPTURE(name);
         Options opt;

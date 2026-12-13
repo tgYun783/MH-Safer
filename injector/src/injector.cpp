@@ -175,6 +175,13 @@ bool run(const Options &opt, std::ostream &labels, Result &res, std::string &err
         close(mem);
         return false;
     }
+    /* S6-05(#55 사후 리뷰): 멈추지 않으면 다시 확인한 뒤 쓰기 전에 구간이 닫힐 수 있어,
+     * I- 라벨이 구간 밖 쓰기를 가리키게 된다. I는 멈춤(freeze)이 필수다. */
+    if (scope_mode && !opt.freeze) {
+        err = "I scenarios require freeze (do not use --no-freeze)";
+        close(mem);
+        return false;
+    }
     auto read_scope = [&](std::uint32_t &tag) {
         unsigned char b[4];
         if (pread(mem, b, sizeof b, static_cast<off_t>(opt.scope_addr)) != static_cast<ssize_t>(sizeof b)) return false;

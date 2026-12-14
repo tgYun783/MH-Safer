@@ -22,6 +22,13 @@ examples/2048/record.sh    # → examples/2048/video/demo.mp4 (+ demo.cast 원�
 ```
 `demo.sh` 화면에 가상 터미널로 붙어 출력을 asciicast로 기록하고, 키 입력(이동·scanmem 명령)은 `record_demo.py`가 tmux로 대신 친다. 게임·scanmem·libmtd는 실제로 돌고 입력만 자동이다. `agg`(GIF) → `ffmpeg`(MP4)로 바꾼다(`record.Dockerfile`). 창 안 글자는 ASCII만 쓴다(한글은 tmux와 agg의 글자 폭 계산이 달라 테두리가 어긋남).
 
+## 단계별 자막 (발표에 쓴 판)
+```bash
+docker run --rm -v "$PWD":/work -w /work mh-safer-record \
+  python3 examples/2048/caption.py examples/2048/video/demo.mp4 examples/2048/video/captions.json examples/2048/video/demo-captioned.mp4
+```
+`video/demo.mp4`(자막 없는 원본, 백업)에 아래 띠(130px)를 덧붙이고 `captions.json` 구간대로 자막 6개를 ASS(libass)로 그린다 → `video/demo-captioned.mp4`(2544×1278). 구간 시각은 `demo.cast` 이벤트 시각과 화면 변화 측정(검색 8.0초, 알림 18.3초, 점수 표시 21.3초)으로 맞췄다. 다시 녹화하면 시각이 바뀌므로 `captions.json`도 고친다. ffmpeg `drawtext`는 Noto CJK에서 한글이 잘려 쓰지 않는다.
+
 ## 손으로 녹화할 때 (약 1분)
 1. 터미널을 전체 화면으로 하고 macOS 화면 기록(`Cmd+Shift+5`)을 시작한다
 2. **왼쪽**에서 방향키로 몇 수 둔다 → 오른쪽 알림 창은 비어 있다(정상 플레이에서는 오탐 없음)

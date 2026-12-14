@@ -1,0 +1,1 @@
+{"searches": [{"score": 4, "matches": 97}, {"score": 44, "matches": 2}], "stack_idx": 1, "alerts": ["{\"detect_ns\":211178036970,\"name\":\"score\",\"kind\":\"behavior\",\"rule\":\"allowed_in_tags\",\"expected\":\"0x2c\",\"actual\":\"0xf423f\"}"], "ok": true}

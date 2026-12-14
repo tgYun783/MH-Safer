@@ -12,11 +12,19 @@ import time
 RED, BOLD, DIM, RESET = "\033[41;97m", "\033[1m", "\033[2m", "\033[0m"
 
 
+def fmt(v) -> str:
+    """섀도/실제값(16진 문자열)을 10진으로도 보여 준다."""
+    try:
+        return f"{int(str(v), 0)} ({v})"
+    except ValueError:
+        return str(v)
+
+
 def main(path: str) -> None:
     while not os.path.exists(path):
         time.sleep(0.1)
-    print(f"{BOLD}libmtd 알림{RESET}  {DIM}(감시: score){RESET}\n")
-    print(f"{DIM}대기 중 — 정상 플레이에서는 아무것도 뜨지 않는다{RESET}\n", flush=True)
+    print(f"{BOLD}libmtd alerts{RESET}  {DIM}(watching: score){RESET}\n")
+    print(f"{DIM}waiting... (normal play raises nothing){RESET}\n", flush=True)
     count = 0
     with open(path, encoding="utf-8", errors="replace") as f:
         while True:
@@ -32,12 +40,12 @@ def main(path: str) -> None:
             now = time.strftime("%H:%M:%S")
             change = ""
             if a.get("expected") is not None and a.get("actual") is not None:
-                change = f"{a['expected']} → {a['actual']}"
+                change = f"{fmt(a['expected'])} -> {fmt(a['actual'])}"
             print(f"{RED}{BOLD} ALERT #{count} {RESET} {now}")
-            print(f"  변수   {BOLD}{a.get('name')}{RESET}")
-            print(f"  판정   {a.get('kind')} ({a.get('rule')})")
+            print(f"  var    {BOLD}{a.get('name')}{RESET}")
+            print(f"  kind   {a.get('kind')} ({a.get('rule')})")
             if change:
-                print(f"  값     {BOLD}{change}{RESET}")
+                print(f"  value  {BOLD}{change}{RESET}")
             print(flush=True)
 
 

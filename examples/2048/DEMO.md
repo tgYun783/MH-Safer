@@ -16,7 +16,13 @@ examples/2048/demo.sh      # 호스트에서. Docker가 켜져 있어야 한다
 
 창 이동은 마우스 클릭(또는 `Ctrl-b` + 방향키). 끝낼 때는 2048에서 `q` → `y`, scanmem에서 `exit`, 그다음 `Ctrl-b` `&` → `y`.
 
-## 녹화 순서 (약 1분)
+## 자동 녹화 (사용한 영상)
+```bash
+examples/2048/record.sh    # → examples/2048/video/demo.mp4 (+ demo.cast 원본, summary.json)
+```
+`demo.sh` 화면에 가상 터미널로 붙어 출력을 asciicast로 기록하고, 키 입력(이동·scanmem 명령)은 `record_demo.py`가 tmux로 대신 친다. 게임·scanmem·libmtd는 실제로 돌고 입력만 자동이다. `agg`(GIF) → `ffmpeg`(MP4)로 바꾼다(`record.Dockerfile`). 창 안 글자는 ASCII만 쓴다(한글은 tmux와 agg의 글자 폭 계산이 달라 테두리가 어긋남).
+
+## 손으로 녹화할 때 (약 1분)
 1. 터미널을 전체 화면으로 하고 macOS 화면 기록(`Cmd+Shift+5`)을 시작한다
 2. **왼쪽**에서 방향키로 몇 수 둔다 → 오른쪽 알림 창은 비어 있다(정상 플레이에서는 오탐 없음)
 3. **가운데**에서 현재 점수를 입력하고 Enter
@@ -33,4 +39,5 @@ examples/2048/demo.sh      # 호스트에서. Docker가 켜져 있어야 한다
 ## 확인 기록
 | 날짜 | 환경 | 결과 |
 |---|---|---|
+| 2026-12-14 | `record.sh` 자동 녹화 → `video/demo.mp4`(24초, 2544×1148) | 값 검색 2번(4 → 97개, 44 → 2개) → `set 1=999999`(stack) → alert 1건 `{"name":"score","kind":"behavior","rule":"allowed_in_tags","expected":"0x2c","actual":"0xf423f"}`(`video/summary.json`) |
 | 2026-12-14 | Docker Desktop macOS(arm64), scanmem 0.17 | 값 검색 4번 → match 2개(stack·heap). `set <stack>=999999` → alert 1건 `{"name":"score","kind":"behavior","rule":"allowed_in_tags","expected":"0xc8","actual":"0xf423f"}`. 번호 없는 `set 999999` → alert 0 |
